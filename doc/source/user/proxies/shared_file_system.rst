@@ -111,7 +111,7 @@ service.
   :noindex:
   :members: share_group_snapshots, get_share_group_snapshot, create_share_group_snapshot,
             reset_share_group_snapshot_status, update_share_group_snapshot,
-            delete_share_group_snapshot
+            delete_share_group_snapshot, share_group_snapshot_members
 
 
 Share Instance Operations

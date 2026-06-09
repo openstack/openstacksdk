@@ -1,0 +1,12 @@
+---
+features:
+  - |
+    Added a ``Member`` resource for Shared File System share group snapshot
+    members, with pagination and ``limit`` and ``offset`` query support.
+    This requires API microversion 2.55 or later.
+upgrade:
+  - |
+    ``share_group_snapshot_members`` now returns a generator of ``Member``
+    resources instead of a raw response dictionary. Callers should iterate
+    over the result directly rather than extracting
+    ``share_group_snapshot_members`` from the response.

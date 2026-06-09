@@ -30,6 +30,7 @@ from openstack.shared_file_system.v2 import (
     availability_zone as _availability_zone,
 )
 from openstack.shared_file_system.v2 import limit as _limit
+from openstack.shared_file_system.v2 import member as _member
 from openstack.shared_file_system.v2 import quota_class_set as _quota_class_set
 from openstack.shared_file_system.v2 import quota_set as _quota_set
 from openstack.shared_file_system.v2 import resource_locks as _resource_locks
@@ -71,6 +72,7 @@ class Proxy(proxy.Proxy):
     _resource_registry = {
         "availability_zone": _availability_zone.AvailabilityZone,
         "limit": _limit.Limit,
+        "member": _member.Member,
         "quota_class_set": _quota_class_set.QuotaClassSet,
         "quota_set": _quota_set.QuotaSet,
         "resource_locks": _resource_locks.ResourceLock,
@@ -1013,20 +1015,29 @@ class Proxy(proxy.Proxy):
 
     @renamed_param('group_snapshot_id', 'group_snapshot')
     def share_group_snapshot_members(
-        self, group_snapshot: str | _share_group_snapshot.ShareGroupSnapshot
-    ) -> Any:
-        """Lists all share group snapshots members.
+        self,
+        group_snapshot: str | _share_group_snapshot.ShareGroupSnapshot,
+        **query: Any,
+    ) -> Generator[_member.Member, None, None]:
+        """Lists all share group snapshot members.
 
-        :param group_snapshot: The ID of the group snapshot to get
-        :returns: List of the share group snapshot members, which are
-            share snapshots.
+        :param group_snapshot: The value can be the ID of a share group
+            snapshot or a
+            :class:`~openstack.shared_file_system.v2.share_group_snapshot.ShareGroupSnapshot`
+            instance.
+        :param query: Optional query parameters to limit the members returned.
+            Available parameters include:
+
+            * limit: The maximum number of members to return.
+            * offset: The offset to define the start point of the listing.
+
+        :returns: A generator of
+            :class:`~openstack.shared_file_system.v2.member.Member` instances.
         """
-        res = self._get(
-            _share_group_snapshot.ShareGroupSnapshot,
-            group_snapshot,
+        group_snapshot_id = resource.Resource._get_id(group_snapshot)
+        return self._list(
+            _member.Member, group_snapshot_id=group_snapshot_id, **query
         )
-        response = res.get_members(self)
-        return response
 
     @renamed_param('group_snapshot_id', 'group_snapshot')
     def get_share_group_snapshot(

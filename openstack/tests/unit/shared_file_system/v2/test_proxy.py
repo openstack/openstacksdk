@@ -14,6 +14,7 @@ from unittest import mock
 
 from openstack.shared_file_system.v2 import _proxy
 from openstack.shared_file_system.v2 import limit
+from openstack.shared_file_system.v2 import member
 from openstack.shared_file_system.v2 import quota_class_set
 from openstack.shared_file_system.v2 import resource_locks
 from openstack.shared_file_system.v2 import service
@@ -763,6 +764,39 @@ class TestShareGroup(TestSharedFileSystemProxy):
         self.verify_list(
             self.proxy.share_group_snapshots,
             share_group_snapshot.ShareGroupSnapshot,
+        )
+
+    def test_share_group_snapshot_members(self):
+        self.verify_list(
+            self.proxy.share_group_snapshot_members,
+            member.Member,
+            method_args=['snapshot-id'],
+            expected_args=[],
+            expected_kwargs={'group_snapshot_id': 'snapshot-id'},
+        )
+
+    def test_share_group_snapshot_members_resource(self):
+        snapshot = share_group_snapshot.ShareGroupSnapshot(id='snapshot-id')
+        self.verify_list(
+            self.proxy.share_group_snapshot_members,
+            member.Member,
+            method_args=[snapshot],
+            method_kwargs={'limit': 10, 'offset': 20},
+            expected_args=[],
+            expected_kwargs={
+                'group_snapshot_id': 'snapshot-id',
+                'limit': 10,
+                'offset': 20,
+            },
+        )
+
+    def test_share_group_snapshot_members_legacy_parameter(self):
+        self.verify_list(
+            self.proxy.share_group_snapshot_members,
+            member.Member,
+            method_kwargs={'group_snapshot_id': 'snapshot-id'},
+            expected_args=[],
+            expected_kwargs={'group_snapshot_id': 'snapshot-id'},
         )
 
     def test_share_group_snapshot_get(self):
