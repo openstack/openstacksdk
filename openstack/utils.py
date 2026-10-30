@@ -19,6 +19,7 @@ import queue
 import string
 import threading
 import time
+import warnings
 from typing import Any, Literal, TYPE_CHECKING, TypeVar, cast, overload
 from collections.abc import Generator, Iterable
 
@@ -28,6 +29,7 @@ from keystoneauth1 import discover
 
 from openstack import _log
 from openstack import exceptions
+from openstack import warnings as os_warnings
 
 _ProxyT = TypeVar('_ProxyT')
 
@@ -312,47 +314,118 @@ def require_microversion(adapter: ks_adapter.Adapter, required: str) -> None:
     supports_microversion(adapter, required, raise_exception=True)
 
 
+def select_microversion(
+    session: ks_adapter.Adapter,
+    *,
+    minimum: str | None = None,
+    preferred: str | None = None,
+    maximum: str | None = None,
+) -> str | None:
+    """Select a request microversion satisfying a minimum requirement.
+
+    A configured session default takes precedence over the preferred version
+    and is never silently upgraded. It is only downgraded when an explicit
+    maximum is supplied. For clients created through a connection,
+    :meth:`~openstack.config.cloud_region.CloudRegion.get_session_client`
+    checks the configured default against the server's advertised range when
+    constructing the service client, normally on first access to the service
+    proxy (for example, ``conn.compute``). An incompatible default raises
+    :class:`~openstack.exceptions.ConfigException` at that point; this utility
+    does not repeat that check. Callers constructing adapters directly or
+    changing their defaults afterwards must validate those defaults themselves.
+
+    Without a session default, negotiate the preferred version (or the minimum
+    if no preference is specified) with the server using
+    :func:`maximum_supported_microversion`. A preference above the server's
+    maximum is capped at that maximum; it is not a strict upper bound on a
+    configured session default, nor a request for exact-version semantics.
+
+    If a maximum is supplied, cap the selected version at that maximum,
+    including when a session default is configured. This assumes that the
+    server also supports the capped version. The maximum is only a cap: it
+    does not select an explicit version when selection would return ``None``.
+
+    Finally, compare the capped version with the minimum locally. A version
+    below the minimum, or an absent version when a minimum is required, is an
+    error. Without a minimum, unavailable negotiation can return ``None``,
+    allowing the service's base version to be used.
+
+    :param session: The adapter to use for making this request.
+    :param minimum: Minimum microversion required by the resource or action.
+    :param preferred: Preferred microversion when no default is configured.
+    :param maximum: Optional hard upper bound, including on a session default.
+        Must not be lower than ``minimum`` when both are supplied.
+    :returns: The selected, optionally capped microversion, or ``None`` for
+        the base version.
+    :raises: :class:`~openstack.exceptions.NotSupported` if the selected
+        version does not satisfy the minimum requirement, or the maximum is
+        lower than the minimum.
+    """
+    if (
+        minimum is not None
+        and maximum is not None
+        and discover.normalize_version_number(maximum)
+        < discover.normalize_version_number(minimum)
+    ):
+        raise exceptions.NotSupported(
+            f"Maximum API microversion {maximum} is lower than "
+            f"the required minimum {minimum}."
+        )
+
+    microversion: str | None
+    if session.default_microversion:
+        microversion = session.default_microversion
+    else:
+        microversion = maximum_supported_microversion(
+            session, preferred or minimum
+        )
+
+    if (
+        microversion is not None
+        and maximum is not None
+        and discover.normalize_version_number(microversion)
+        > discover.normalize_version_number(maximum)
+    ):
+        microversion = maximum
+
+    if minimum is not None and (
+        microversion is None
+        or discover.normalize_version_number(microversion)
+        < discover.normalize_version_number(minimum)
+    ):
+        raise exceptions.NotSupported(
+            f"API microversion {minimum} is required, but "
+            f"{microversion or 'the base version'} would be used."
+        )
+
+    return microversion
+
+
 def pick_microversion(
     session: ks_adapter.Adapter, required: str
 ) -> str | None:
-    """Get a new microversion if it is higher than session's default.
+    """Select a microversion for an action's minimum requirement.
 
-    :param session: The session to use for making this request.
-    :param required: Minimum version that is required for an action.
-    :return: ``required`` as a string if the ``session``'s default is too low,
-        otherwise the ``session``'s default. Returns ``None`` if both
-        are ``None``.
-    :raises: TypeError if ``required`` is invalid.
-    :raises: :class:`~openstack.exceptions.SDKException` if requested
-        microversion is not supported.
+    .. deprecated:: 4.27.0
+
+       Use :func:`select_microversion` with ``minimum=<required>`` instead.
+
+    A configured session default takes precedence and must satisfy the
+    requirement; otherwise the required version is negotiated with the server.
+
+    Like :func:`select_microversion`, this assumes a configured default has
+    already been checked against the server during service client construction
+    by :meth:`~openstack.config.cloud_region.CloudRegion.get_session_client`.
+    Callers constructing adapters directly or changing their defaults
+    afterwards must validate those defaults themselves.
     """
-    required_normalized = None
-    if required is not None:
-        required_normalized = discover.normalize_version_number(required)
-
-    if session.default_microversion is not None:
-        default = discover.normalize_version_number(
-            session.default_microversion
-        )
-
-        if required_normalized is None:
-            required_normalized = default
-        else:
-            required_normalized = (
-                default
-                if discover.version_match(required_normalized, default)
-                else required_normalized
-            )
-
-    if required_normalized is None:
-        return None
-
-    if not supports_microversion(session, required_normalized):
-        raise exceptions.SDKException(
-            'Requested microversion is not supported by the server side '
-            'or the default microversion is too low'
-        )
-    return discover.version_to_string(required_normalized)
+    warnings.warn(
+        'pick_microversion is deprecated for removal. Use select_microversion '
+        'with minimum=required instead.',
+        os_warnings.RemovedInSDK60Warning,
+        stacklevel=2,
+    )
+    return select_microversion(session, minimum=required)
 
 
 def maximum_supported_microversion(

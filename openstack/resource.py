@@ -1480,26 +1480,11 @@ class Resource(dict[str, Any]):
         :raises: :exc:`~openstack.exceptions.NotSupported` if the selected
             version does not satisfy the resource's minimum microversion.
         """
-        microversion: str | None
-        if session.default_microversion:
-            microversion = session.default_microversion
-        else:
-            microversion = utils.maximum_supported_microversion(
-                session, cls._max_microversion or cls._min_microversion
-            )
-
-        if cls._min_microversion is not None:
-            if microversion is None or (
-                discover.normalize_version_number(microversion)
-                < discover.normalize_version_number(cls._min_microversion)
-            ):
-                raise exceptions.NotSupported(
-                    f"{cls.__name__} requires API microversion "
-                    f"{cls._min_microversion}, but "
-                    f"{microversion or 'the base version'} would be used."
-                )
-
-        return microversion
+        return utils.select_microversion(
+            session,
+            minimum=cls._min_microversion,
+            preferred=cls._max_microversion,
+        )
 
     @classmethod
     def _assert_microversion_for(
@@ -1529,9 +1514,9 @@ class Resource(dict[str, Any]):
         Unlike :func:`~openstack.utils.supports_microversion` and
         :func:`~openstack.utils.require_microversion`, this checks the version
         the resource would actually use, not just whether the server and
-        adapter support the required version. Unlike
-        :func:`~openstack.utils.pick_microversion`, it preserves the resource's
-        version-selection policy.
+        adapter support the required version. Unlike calling
+        :func:`~openstack.utils.select_microversion` directly, it preserves
+        the resource's version-selection policy.
 
         A maximum microversion can be specified for actions that require
         older API behaviour. The cap is applied after the minimum check and

@@ -4044,6 +4044,18 @@ class TestWaitForDelete(TestWait):
 
 
 class TestGetMicroversion(base.TestCase):
+    @mock.patch.object(utils, 'select_microversion', return_value='1.42')
+    def test_select_microversion(self, select):
+        class Test(resource.Resource):
+            _min_microversion = '1.6'
+            _max_microversion = '1.42'
+
+        session = mock.Mock(spec=adapter.Adapter)
+        self.assertEqual('1.42', Test._get_microversion(session))
+        select.assert_called_once_with(
+            session, minimum='1.6', preferred='1.42'
+        )
+
     def test_get_microversion(self):
         cases = (
             # Resources without a minimum retain their existing behavior.
@@ -4114,7 +4126,7 @@ class TestGetMicroversion(base.TestCase):
 
                 self.assertRaisesRegex(
                     exceptions.NotSupported,
-                    'Test requires API microversion 1.6',
+                    'API microversion 1.6 is required',
                     Test._get_microversion,
                     session,
                 )

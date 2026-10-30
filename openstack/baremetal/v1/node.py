@@ -1315,8 +1315,8 @@ class Node(_common.Resource):
         :raises: ValueError if ``target`` is not one of 'uefi or 'bios'.
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(
-            session, _common.CHANGE_BOOT_MODE_VERSION
+        version = utils.select_microversion(
+            session, minimum=_common.CHANGE_BOOT_MODE_VERSION
         )
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'states', 'boot_mode')
@@ -1351,8 +1351,8 @@ class Node(_common.Resource):
         :raises: ValueError if ``target`` is not boolean.
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(
-            session, _common.CHANGE_BOOT_MODE_VERSION
+        version = utils.select_microversion(
+            session, minimum=_common.CHANGE_BOOT_MODE_VERSION
         )
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'states', 'secure_boot')
@@ -1382,7 +1382,7 @@ class Node(_common.Resource):
         :returns: ``None``
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(session, '1.37')
+        version = utils.select_microversion(session, minimum='1.37')
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'traits', trait)
         response = session.put(
@@ -1415,7 +1415,7 @@ class Node(_common.Resource):
             False when the trait does not exist already.
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(session, '1.37')
+        version = utils.select_microversion(session, minimum='1.37')
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'traits', trait)
 
@@ -1455,7 +1455,7 @@ class Node(_common.Resource):
         :returns: ``None``
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(session, '1.37')
+        version = utils.select_microversion(session, minimum='1.37')
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'traits')
 

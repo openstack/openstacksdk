@@ -19,7 +19,6 @@ from openstack.baremetal.v1 import _common
 from openstack.baremetal.v1 import runbooks
 from openstack import exceptions
 from openstack.tests.unit import base
-from openstack import utils
 
 
 FAKE: dict[str, Any] = {
@@ -98,7 +97,6 @@ class Runbooks(base.TestCase):
         self.assertEqual(FAKE['uuid'], sot.id)
 
 
-@mock.patch.object(utils, 'pick_microversion', lambda session, v: v)
 @mock.patch.object(exceptions, 'raise_from_response', mock.Mock())
 class TestRunbookTraits(base.TestCase):
     def setUp(self):

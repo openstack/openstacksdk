@@ -79,8 +79,8 @@ class Runbook(_common.Resource):
         :returns: ``None``
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(
-            session, _common.RUNBOOK_TRAITS_VERSION
+        version = utils.select_microversion(
+            session, minimum=_common.RUNBOOK_TRAITS_VERSION
         )
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'traits', trait)
@@ -108,8 +108,8 @@ class Runbook(_common.Resource):
         :returns: ``None``
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(
-            session, _common.RUNBOOK_TRAITS_VERSION
+        version = utils.select_microversion(
+            session, minimum=_common.RUNBOOK_TRAITS_VERSION
         )
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'traits', trait)
@@ -138,8 +138,8 @@ class Runbook(_common.Resource):
         :returns: ``None``
         """
         session = self._get_session(session)
-        version = utils.pick_microversion(
-            session, _common.RUNBOOK_TRAITS_VERSION
+        version = utils.select_microversion(
+            session, minimum=_common.RUNBOOK_TRAITS_VERSION
         )
         request = self._prepare_request(requires_id=True)
         request.url = utils.urljoin(request.url, 'traits')

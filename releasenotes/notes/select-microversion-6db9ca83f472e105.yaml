@@ -1,0 +1,17 @@
+---
+features:
+  - |
+    Added ``openstack.utils.select_microversion`` to select a request
+    microversion using an explicit minimum requirement and preferred version.
+    A configured default takes precedence; otherwise the preferred version
+    (or minimum when no preference is given) is capped at the server maximum.
+    A selected version below the minimum raises
+    ``openstack.exceptions.NotSupported``.
+deprecations:
+  - |
+    ``openstack.utils.pick_microversion`` is deprecated for removal. Use
+    ``select_microversion(session, minimum=required)``
+    instead. The deprecated function now delegates to this utility. As with
+    resource microversion selection, configured defaults are assumed to have
+    been validated during connection setup. Applications supplying their own
+    adapters must ensure those defaults are supported by the server.

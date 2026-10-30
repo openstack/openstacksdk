@@ -13,17 +13,21 @@
 import concurrent.futures
 import logging
 import sys
+import warnings
 from typing import Any, cast
 from unittest import mock
 
+import ddt
 import fixtures
 from keystoneauth1 import adapter as ks_adapter
+from keystoneauth1 import exceptions as ks_exceptions
 import os_service_types
 
 import openstack
 from openstack import exceptions
 from openstack.tests.unit import base
 from openstack import utils
+from openstack import warnings as os_warnings
 
 
 class Test_enable_logging(base.TestCase):
@@ -192,6 +196,178 @@ class TestSupportsMicroversion(base.TestCase):
         sm_mock.assert_called_with(
             self.fake_adapter, '1.2', raise_exception=True
         )
+
+
+@ddt.ddt
+class TestSelectMicroversion(base.TestCase):
+    @ddt.data(
+        (None, None, None, '1.99', None),
+        (None, '1.42', None, '1.99', '1.42'),
+        (None, '1.42', None, '1.20', '1.20'),
+        (None, '1.42', None, None, None),
+        (None, None, '1.10', '1.99', '1.10'),
+        ('1.6', None, None, '1.99', '1.6'),
+        ('1.6', '1.42', None, '1.99', '1.42'),
+        ('1.6', '1.42', None, '1.10', '1.10'),
+        ('1.6', '1.42', None, '1.6', '1.6'),
+        ('1.6', '1.42', '1.6', '1.99', '1.6'),
+        ('1.6', '1.42', '1.10', '1.99', '1.10'),
+        ('1.6', '1.42', '1.99', '1.99', '1.99'),
+        ('1.6', '1.42', 'latest', '1.99', 'latest'),
+    )
+    @ddt.unpack
+    def test_select(
+        self, minimum, preferred, default, server_maximum, expected
+    ):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = default
+        session.get_endpoint_data.return_value = mock.Mock(
+            min_microversion='1.0', max_microversion=server_maximum
+        )
+
+        self.assertEqual(
+            expected,
+            utils.select_microversion(
+                session, minimum=minimum, preferred=preferred
+            ),
+        )
+        if default or (minimum is None and preferred is None):
+            session.get_endpoint_data.assert_not_called()
+
+    @ddt.data(
+        ('1.5', '1.42', '1.99'),
+        (None, '1.42', '1.5'),
+        (None, '1.5', '1.99'),
+        (None, '1.42', None),
+        (None, None, '1.5'),
+    )
+    @ddt.unpack
+    def test_minimum_not_supported(self, default, preferred, server_maximum):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = default
+        session.get_endpoint_data.return_value = mock.Mock(
+            min_microversion='1.0', max_microversion=server_maximum
+        )
+
+        self.assertRaisesRegex(
+            exceptions.NotSupported,
+            'API microversion 1.6 is required',
+            utils.select_microversion,
+            session,
+            minimum='1.6',
+            preferred=preferred,
+        )
+
+    @ddt.data(None, '1.6')
+    def test_discovery_failure(self, minimum):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = None
+        session.service_type = 'test'
+        session.get_endpoint_data.side_effect = (
+            ks_exceptions.discovery.DiscoveryFailure()
+        )
+
+        if minimum is None:
+            self.assertIsNone(
+                utils.select_microversion(session, preferred='1.42')
+            )
+        else:
+            self.assertRaises(
+                exceptions.NotSupported,
+                utils.select_microversion,
+                session,
+                minimum=minimum,
+            )
+
+    @ddt.data(
+        # Cap negotiated versions and explicit defaults, but never raise them.
+        (None, '1.42', '1.99', '1.10', '1.10'),
+        ('1.42', '1.6', '1.99', '1.10', '1.10'),
+        ('1.6', '1.42', '1.99', '1.10', '1.6'),
+        ('1.10', '1.42', '1.99', '1.10', '1.10'),
+        (None, '1.42', '1.8', '1.10', '1.8'),
+        # A cap alone does not select a version or require discovery.
+        (None, None, '1.99', '1.10', None),
+        # Unavailable negotiation still allows the base version.
+        (None, '1.42', None, '1.10', None),
+    )
+    @ddt.unpack
+    def test_maximum(
+        self, default, preferred, server_maximum, maximum, expected
+    ):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = default
+        session.get_endpoint_data.return_value = mock.Mock(
+            min_microversion='1.0', max_microversion=server_maximum
+        )
+
+        self.assertEqual(
+            expected,
+            utils.select_microversion(
+                session, preferred=preferred, maximum=maximum
+            ),
+        )
+        if default or preferred is None:
+            session.get_endpoint_data.assert_not_called()
+
+    @ddt.data(None, '1.6', '1.42')
+    def test_conflicting_bounds(self, default):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = default
+        self.assertRaisesRegex(
+            exceptions.NotSupported,
+            'Maximum API microversion 1.10 is lower than .*minimum 1.20',
+            utils.select_microversion,
+            session,
+            minimum='1.20',
+            preferred='1.42',
+            maximum='1.10',
+        )
+        session.get_endpoint_data.assert_not_called()
+
+    def test_minimum_with_maximum(self):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = '1.42'
+        self.assertEqual(
+            '1.10',
+            utils.select_microversion(session, minimum='1.10', maximum='1.10'),
+        )
+        session.default_microversion = '1.6'
+        self.assertRaises(
+            exceptions.NotSupported,
+            utils.select_microversion,
+            session,
+            minimum='1.10',
+            maximum='1.20',
+        )
+
+    def test_default_already_validated(self):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        session.default_microversion = '1.10'
+        session.get_endpoint_data.side_effect = AssertionError(
+            'A configured default should not trigger discovery again'
+        )
+        self.assertEqual(
+            '1.10',
+            utils.select_microversion(
+                session, minimum='1.6', preferred='1.42'
+            ),
+        )
+
+
+class TestPickMicroversion(base.TestCase):
+    @mock.patch.object(utils, 'select_microversion', return_value='1.6')
+    def test_deprecated_wrapper(self, select):
+        session = mock.Mock(spec=ks_adapter.Adapter)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            self.assertEqual('1.6', utils.pick_microversion(session, '1.6'))
+
+        select.assert_called_once_with(session, minimum='1.6')
+        self.assertEqual(1, len(caught))
+        self.assertIs(caught[0].category, os_warnings.RemovedInSDK60Warning)
+        self.assertIn('select_microversion', str(caught[0].message))
+        self.assertEqual(__file__, caught[0].filename)
 
 
 class TestMaximumSupportedMicroversion(base.TestCase):

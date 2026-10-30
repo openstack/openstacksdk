@@ -21,7 +21,6 @@ from openstack.baremetal.v1 import node
 from openstack import exceptions
 from openstack import resource
 from openstack.tests.unit import base
-from openstack import utils
 
 # NOTE: Sample data from api-ref doc
 FAKE: dict[str, Any] = {
@@ -1227,7 +1226,6 @@ class TestNodeBootDevice(base.TestCase):
         )
 
 
-@mock.patch.object(utils, 'pick_microversion', lambda session, v: v)
 @mock.patch.object(node.Node, 'fetch', lambda self, session: self)
 @mock.patch.object(exceptions, 'raise_from_response', mock.Mock())
 class TestNodeSetBootMode(base.TestCase):
@@ -1235,7 +1233,8 @@ class TestNodeSetBootMode(base.TestCase):
         super().setUp()
         self.node = node.Node(**FAKE)
         self.session = mock.Mock(
-            spec=adapter.Adapter, default_microversion='1.1'
+            spec=adapter.Adapter,
+            default_microversion=_common.CHANGE_BOOT_MODE_VERSION,
         )
 
     def test_node_set_boot_mode(self):
@@ -1244,7 +1243,7 @@ class TestNodeSetBootMode(base.TestCase):
             f'nodes/{self.node.id}/states/boot_mode',
             json={'target': 'uefi'},
             headers=mock.ANY,
-            microversion=mock.ANY,
+            microversion=_common.CHANGE_BOOT_MODE_VERSION,
             retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
         )
 
@@ -1254,7 +1253,6 @@ class TestNodeSetBootMode(base.TestCase):
         )
 
 
-@mock.patch.object(utils, 'pick_microversion', lambda session, v: v)
 @mock.patch.object(node.Node, 'fetch', lambda self, session: self)
 @mock.patch.object(exceptions, 'raise_from_response', mock.Mock())
 class TestNodeSetSecureBoot(base.TestCase):
@@ -1262,7 +1260,8 @@ class TestNodeSetSecureBoot(base.TestCase):
         super().setUp()
         self.node = node.Node(**FAKE)
         self.session = mock.Mock(
-            spec=adapter.Adapter, default_microversion='1.1'
+            spec=adapter.Adapter,
+            default_microversion=_common.CHANGE_BOOT_MODE_VERSION,
         )
 
     def test_node_set_secure_boot(self):
@@ -1271,7 +1270,7 @@ class TestNodeSetSecureBoot(base.TestCase):
             f'nodes/{self.node.id}/states/secure_boot',
             json={'target': True},
             headers=mock.ANY,
-            microversion=mock.ANY,
+            microversion=_common.CHANGE_BOOT_MODE_VERSION,
             retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
         )
 
@@ -1281,7 +1280,6 @@ class TestNodeSetSecureBoot(base.TestCase):
         )
 
 
-@mock.patch.object(utils, 'pick_microversion', lambda session, v: v)
 @mock.patch.object(node.Node, 'fetch', lambda self, session: self)
 @mock.patch.object(exceptions, 'raise_from_response', mock.Mock())
 class TestNodeTraits(base.TestCase):
@@ -1410,7 +1408,6 @@ class TestNodeWaitForPowerState(base.TestCase):
         )
 
 
-@mock.patch.object(utils, 'pick_microversion', lambda session, v: v)
 @mock.patch.object(node.Node, 'fetch', lambda self, session: self)
 @mock.patch.object(exceptions, 'raise_from_response', mock.Mock())
 class TestNodePassthru(base.TestCase):
