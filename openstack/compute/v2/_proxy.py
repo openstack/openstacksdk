@@ -3386,10 +3386,42 @@ class Proxy(proxy.Proxy):
         if identified_resources is None:
             identified_resources = {}
 
+        def cleanup_server_trunks(server: _server.Server) -> bool:
+            # Nova may delete the server's ports, so eligible trunks must
+            # go first. Pre-existing ports can outlive the server.
+            return all(
+                self._connection.network._service_cleanup_trunk(
+                    port,
+                    dry_run=dry_run,
+                    client_status_queue=client_status_queue,
+                    identified_resources=identified_resources,
+                    filters=filters,
+                    resource_evaluation_fn=resource_evaluation_fn,
+                    skip_resources=skip_resources,
+                )
+                for port in self._connection.network.ports(device_id=server.id)
+                if port.trunk_details
+            )
+
         servers = []
+
+        def delete_server_and_trunks(server: _server.Server) -> None:
+            # Nova cannot delete a trunk parent port, so deleting the server
+            # would fail and leave it in ERROR. Keep it if a trunk remains.
+            if not cleanup_server_trunks(server):
+                raise exceptions.SDKException(
+                    f'Trunks on ports of server {server.id} were not removed'
+                )
+            self.delete_server(server)
+            servers.append(server)
+            # To properly identify consequences we need to tell others that
+            # the ports will disappear as well
+            for port in self._connection.network.ports(device_id=server.id):
+                identified_resources[port.id] = port
+
         for obj in self.servers():
             need_delete = self._service_cleanup_del_res(
-                self.delete_server,
+                delete_server_and_trunks,
                 obj,
                 dry_run=dry_run,
                 client_status_queue=client_status_queue,
@@ -3397,13 +3429,8 @@ class Proxy(proxy.Proxy):
                 filters=filters,
                 resource_evaluation_fn=resource_evaluation_fn,
             )
-            if not dry_run and need_delete:
-                # In the dry run we identified, that server will go. To propely
-                # identify consequences we need to tell others, that the port
-                # will disappear as well
-                for port in self._connection.network.ports(device_id=obj.id):
-                    identified_resources[port.id] = port
-                servers.append(obj)
+            if dry_run and need_delete:
+                cleanup_server_trunks(obj)
 
         # We actually need to wait for servers to really disappear, since they
         # might be still holding ports on the subnet
