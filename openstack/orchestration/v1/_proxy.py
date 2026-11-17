@@ -40,7 +40,8 @@ class Proxy(proxy.Proxy):
         "stack_template": _stack_template.StackTemplate,
     }
 
-    def _extract_name_consume_url_parts(self, url_parts):
+    @classmethod
+    def _extract_name_consume_url_parts(cls, url_parts):
         if (
             len(url_parts) == 3
             and url_parts[0] == 'software_deployments'

@@ -58,8 +58,12 @@ class Proxy(proxy.Proxy):
 
     log = _log.setup_logging('openstack')
 
+    # NOTE: classmethod for the same reason as Proxy._extract_name: an
+    # lru_cache'd instance method pins every proxy instance in the
+    # class-level cache.
+    @classmethod
     @functools.lru_cache(maxsize=256)
-    def _extract_name(self, url, service_type=None, project_id=None):
+    def _extract_name(cls, url, service_type=None, project_id=None):
         url_path = parse.urlparse(url).path.strip()
         # Remove / from the beginning to keep the list indexes of interesting
         # things consistent
