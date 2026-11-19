@@ -387,6 +387,11 @@ OpenStack service can be found in the `Project Navigator`__.
      - ✔
      - ✔ (``openstack.instance_ha``)
 
+   * - Watcher
+     - Resource optimization
+     - ✔
+     - ✔ (``openstack.resource_optimization``)
+
 .. __: https://www.openstack.org/software/project-navigator/openstack-components#openstack-services
 
 Links

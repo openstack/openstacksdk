@@ -501,6 +501,26 @@
       zuul_copy_output:
         '{{ devstack_base_dir }}/cyborg-logs': logs
 
+- job:
+    name: openstacksdk-functional-devstack-watcher
+    parent: openstacksdk-functional-devstack-minimum
+    description: |
+      Run openstacksdk functional tests against a master devstack with watcher
+    required-projects:
+      - openstack/watcher
+      # Watcher's DevStack plugin installs this client from Git.
+      - openstack/python-watcherclient
+    vars:
+      devstack_plugins:
+        watcher: https://opendev.org/openstack/watcher
+      devstack_services:
+        watcher-api: true
+        watcher-decision-engine: true
+        watcher-applier: true
+      tox_environment:
+        OPENSTACKSDK_HAS_WATCHER: 1
+        OPENSTACKSDK_TESTS_SUBDIR: resource_optimization
+
 - project-template:
     name: openstacksdk-functional-tips
     check:
