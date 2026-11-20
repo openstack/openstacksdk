@@ -16,6 +16,8 @@ from collections.abc import Generator
 from typing import Any, ClassVar, Literal
 
 from openstack import proxy
+from openstack.resource_optimization.v1 import action as _action
+from openstack.resource_optimization.v1 import action_plan as _action_plan
 from openstack.resource_optimization.v1 import audit as _audit
 from openstack.resource_optimization.v1 import (
     audit_template as _audit_template,
@@ -26,6 +28,7 @@ from openstack.resource_optimization.v1 import (
 )
 from openstack.resource_optimization.v1 import service as _service
 from openstack.resource_optimization.v1 import strategy as _strategy
+from openstack import utils
 
 
 class Proxy(proxy.Proxy):
@@ -251,6 +254,272 @@ class Proxy(proxy.Proxy):
             _audit_template.AuditTemplate,
             audit_template,
             ignore_missing=ignore_missing,
+        )
+
+    # ====== Action plans ======
+
+    def action_plans(
+        self,
+        *,
+        details: bool = False,
+        **query: Any,
+    ) -> Generator[_action_plan.ActionPlan, None, None]:
+        """Retrieve a generator of action plans.
+
+        :param details: Whether to return detailed action plan records,
+            which are provided by the ``/action_plans/detail`` endpoint.
+            Watcher collection endpoints return summary records by
+            default.
+        :param query: Optional query parameters to be sent to restrict
+            the action plans to be returned. Available parameters
+            include:
+
+            * ``audit_uuid``: The UUID of an audit to filter action
+              plans by.
+            * ``strategy``: The UUID or name of a strategy to filter
+              action plans by.
+            * ``limit``: Requests at most the specified number of items
+              be returned from the query.
+            * ``marker``: Specifies the UUID of the last-seen item. Use
+              the ``limit`` parameter to make an initial limited request
+              and use the UUID of the last-seen item from the response
+              as the ``marker`` value in a subsequent limited request.
+            * ``sort_dir``: Sorts the response by the requested sort
+              direction, either ``asc`` (the default) or ``desc``.
+            * ``sort_key``: Sorts the response by the requested
+              attribute.
+
+        :returns: A generator of action plan instances.
+        """
+        return self._list(_action_plan.ActionPlan, details=details, **query)
+
+    def get_action_plan(
+        self,
+        action_plan: str | _action_plan.ActionPlan,
+    ) -> _action_plan.ActionPlan:
+        """Get a single action plan.
+
+        :param action_plan: The UUID of an action plan, or a
+            :class:`~openstack.resource_optimization.v1.action_plan.ActionPlan`
+            instance.
+        :returns: One
+            :class:`~openstack.resource_optimization.v1.action_plan.ActionPlan`
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            action plan matching the criteria could be found.
+        """
+        return self._get(_action_plan.ActionPlan, action_plan)
+
+    def delete_action_plan(
+        self,
+        action_plan: str | _action_plan.ActionPlan,
+        ignore_missing: bool = True,
+    ) -> None:
+        """Delete an action plan.
+
+        The server allows action plans in the ``RECOMMENDED``,
+        ``SUCCEEDED``, ``FAILED``, ``SUPERSEDED`` or ``CANCELLED`` state
+        to be deleted.
+
+        :param action_plan: The UUID of an action plan, or a
+            :class:`~openstack.resource_optimization.v1.action_plan.ActionPlan`
+            instance.
+        :param ignore_missing: When set to ``False``, an exception
+            :class:`~openstack.exceptions.NotFoundException` will be
+            raised when the action plan could not be found. When set to
+            ``True``, no exception will be raised when attempting to
+            delete a non-existent action plan.
+        :returns: ``None``
+        """
+        self._delete(
+            _action_plan.ActionPlan,
+            action_plan,
+            ignore_missing=ignore_missing,
+        )
+
+    def start_action_plan(
+        self,
+        action_plan: str | _action_plan.ActionPlan,
+    ) -> _action_plan.ActionPlan:
+        """Start an action plan.
+
+        Only action plans in the ``RECOMMENDED`` state can be started.
+        The server moves the action plan to ``PENDING`` and hands it to
+        the applier.
+
+        :param action_plan: The UUID of an action plan, or a
+            :class:`~openstack.resource_optimization.v1.action_plan.ActionPlan`
+            instance.
+        :returns: The started action plan.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when the
+            action plan does not exist, or
+            :class:`~openstack.exceptions.SDKException` when the server
+            rejects the request, for example because the action plan is
+            not in the ``RECOMMENDED`` state.
+        """
+        res = self._get_resource(_action_plan.ActionPlan, action_plan)
+        return res.start(self)
+
+    def cancel_action_plan(
+        self,
+        action_plan: str | _action_plan.ActionPlan,
+    ) -> _action_plan.ActionPlan:
+        """Cancel an action plan.
+
+        An ``ONGOING`` action plan is moved to ``CANCELLING``, while any
+        other state is sent as ``CANCELLED``. The current state is
+        fetched first because the target state depends on it, and the
+        server validates whether the transition is allowed.
+
+        The state can change between the fetch and the patch. For
+        example, if a pending action plan starts in that window, the
+        server rejects the ``CANCELLED`` transition; retrying
+        ``cancel_action_plan`` will then send ``CANCELLING``.
+
+        :param action_plan: The UUID of an action plan, or a
+            :class:`~openstack.resource_optimization.v1.action_plan.ActionPlan`
+            instance.
+        :returns: The updated action plan.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when the
+            action plan does not exist, or
+            :class:`~openstack.exceptions.SDKException` when the server
+            rejects the state transition.
+        """
+        res = self._get(_action_plan.ActionPlan, action_plan)
+        target_state = 'CANCELLING' if res.state == 'ONGOING' else 'CANCELLED'
+        return self._patch(
+            _action_plan.ActionPlan,
+            res,
+            [
+                {
+                    'op': 'replace',
+                    'path': '/state',
+                    'value': target_state,
+                }
+            ],
+        )
+
+    # ====== Actions ======
+
+    def actions(
+        self,
+        *,
+        details: bool = False,
+        **query: Any,
+    ) -> Generator[_action.Action, None, None]:
+        """Retrieve a generator of actions.
+
+        :param details: Whether to return detailed action records, which
+            are provided by the ``/actions/detail`` endpoint. Watcher
+            collection endpoints return summary records by default.
+        :param query: Optional query parameters to be sent to restrict
+            the actions to be returned. Available parameters include:
+
+            * ``action_plan_uuid``: The UUID of an action plan to filter
+              actions by. Mutually exclusive with ``audit_uuid``.
+            * ``audit_uuid``: The UUID of an audit to filter actions by.
+              Mutually exclusive with ``action_plan_uuid``.
+            * ``limit``: Requests at most the specified number of items
+              be returned from the query.
+            * ``marker``: Specifies the UUID of the last-seen item. Use
+              the ``limit`` parameter to make an initial limited request
+              and use the UUID of the last-seen item from the response
+              as the ``marker`` value in a subsequent limited request.
+            * ``sort_dir``: Sorts the response by the requested sort
+              direction, either ``asc`` (the default) or ``desc``.
+            * ``sort_key``: Sorts the response by the requested
+              attribute.
+
+        :returns: A generator of action instances.
+        """
+        return self._list(_action.Action, details=details, **query)
+
+    def get_action(
+        self,
+        action: str | _action.Action,
+    ) -> _action.Action:
+        """Get a single action.
+
+        :param action: The UUID of an action, or a
+            :class:`~openstack.resource_optimization.v1.action.Action`
+            instance.
+        :returns: One
+            :class:`~openstack.resource_optimization.v1.action.Action`
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            action matching the criteria could be found.
+        """
+        return self._get(_action.Action, action)
+
+    def skip_action(
+        self,
+        action: str | _action.Action,
+        status_message: str | None = None,
+    ) -> _action.Action:
+        """Skip an action.
+
+        Only actions in the ``PENDING`` state can be skipped, and the
+        action plan must be in the ``RECOMMENDED`` or ``PENDING``
+        state. Skipping requires API microversion 1.5 or later.
+
+        :param action: The UUID of an action, or a
+            :class:`~openstack.resource_optimization.v1.action.Action`
+            instance.
+        :param status_message: An optional message explaining why the
+            action was skipped.
+        :returns: The updated action.
+        :raises: :class:`~openstack.exceptions.NotSupported` when the
+            server does not support API microversion 1.5 or later.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when
+            the action does not exist.
+        :raises: :class:`~openstack.exceptions.SDKException` when the
+            server rejects the action state transition.
+        """
+        patch = [{'op': 'replace', 'path': '/state', 'value': 'SKIPPED'}]
+        if status_message is not None:
+            patch.append(
+                {
+                    'op': 'replace',
+                    'path': '/status_message',
+                    'value': status_message,
+                }
+            )
+        res = self._get_resource(_action.Action, action)
+        microversion = utils.select_microversion(self, minimum='1.5')
+        return res.patch(self, patch, microversion=microversion)
+
+    def update_action_status_message(
+        self,
+        action: str | _action.Action,
+        status_message: str,
+    ) -> _action.Action:
+        """Update the status message of a skipped action.
+
+        The action must already be in the ``SKIPPED`` state. This
+        operation requires API microversion 1.5 or later.
+
+        :param action: The UUID of an action, or a
+            :class:`~openstack.resource_optimization.v1.action.Action`
+            instance.
+        :param status_message: The new status message.
+        :returns: The updated action.
+        :raises: :class:`~openstack.exceptions.NotSupported` when the
+            server does not support API microversion 1.5 or later.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when
+            the action does not exist.
+        :raises: :class:`~openstack.exceptions.SDKException` when the
+            server rejects the update.
+        """
+        res = self._get_resource(_action.Action, action)
+        microversion = utils.select_microversion(self, minimum='1.5')
+        return res.patch(
+            self,
+            [
+                {
+                    'op': 'replace',
+                    'path': '/status_message',
+                    'value': status_message,
+                }
+            ],
+            microversion=microversion,
         )
 
     # ====== Goals ======

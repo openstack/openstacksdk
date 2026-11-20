@@ -18,3 +18,8 @@ features:
     The resource optimization (Watcher) proxy supports creating, listing,
     fetching, updating and deleting audits and audit templates. Both can
     be filtered by goal and strategy. Updates use JSON Patch.
+  - |
+    The resource optimization (Watcher) proxy supports listing, fetching,
+    starting, cancelling and deleting action plans, and listing and fetching
+    their actions. With API microversion 1.5 or later, you can also skip a
+    pending action and update the status message of a skipped action.

@@ -39,22 +39,6 @@ class TestAudit(base.BaseResourceOptimizationTest):
             template
         )
 
-    def _delete_audit(self, audit):
-        conn = self.operator_cloud.resource_optimization
-        try:
-            current = conn.get_audit(audit.id)
-        except exceptions.NotFoundException:
-            return
-        if current.state not in ('SUCCEEDED', 'FAILED', 'CANCELLED'):
-            try:
-                current = conn.update_audit(current.id, state='CANCELLED')
-            except exceptions.SDKException:
-                # The audit may have reached a terminal state
-                # concurrently.
-                current = conn.get_audit(audit.id)
-        if current.state in ('SUCCEEDED', 'FAILED', 'CANCELLED'):
-            conn.delete_audit(current.id)
-
     def test_audit(self):
         conn = self.operator_cloud.resource_optimization
         name = self.getUniqueString()

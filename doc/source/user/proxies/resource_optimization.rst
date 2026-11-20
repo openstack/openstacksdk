@@ -28,6 +28,21 @@ Audit Template Operations
    :members: audit_templates, get_audit_template, create_audit_template,
              update_audit_template, delete_audit_template
 
+Action Plan Operations
+^^^^^^^^^^^^^^^^^^^^^^
+
+.. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
+   :noindex:
+   :members: action_plans, get_action_plan, delete_action_plan,
+             start_action_plan, cancel_action_plan
+
+Action Operations
+^^^^^^^^^^^^^^^^^
+
+.. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
+   :noindex:
+   :members: actions, get_action, skip_action, update_action_status_message
+
 Goal Operations
 ^^^^^^^^^^^^^^^
 

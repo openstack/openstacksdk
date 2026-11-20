@@ -16,6 +16,8 @@ import requests
 
 from openstack import exceptions
 from openstack.resource_optimization.v1 import _proxy
+from openstack.resource_optimization.v1 import action
+from openstack.resource_optimization.v1 import action_plan
 from openstack.resource_optimization.v1 import audit
 from openstack.resource_optimization.v1 import audit_template
 from openstack.resource_optimization.v1 import goal
@@ -23,6 +25,7 @@ from openstack.resource_optimization.v1 import scoring_engine
 from openstack.resource_optimization.v1 import service
 from openstack.resource_optimization.v1 import strategy
 from openstack.tests.unit import test_proxy_base as test_proxy_base
+from openstack import utils
 
 
 class TestResourceOptimizationProxy(test_proxy_base.TestProxyBase):
@@ -93,6 +96,175 @@ class TestResourceOptimizationProxy(test_proxy_base.TestProxyBase):
         self.verify_delete(
             self.proxy.delete_audit_template, audit_template.AuditTemplate
         )
+
+    # ====== Action plans ======
+
+    def test_action_plans(self):
+        self.verify_list(
+            self.proxy.action_plans,
+            action_plan.ActionPlan,
+            method_kwargs={'strategy': 'dummy'},
+            expected_kwargs={'strategy': 'dummy', 'details': False},
+        )
+
+    def test_action_plans_detailed(self):
+        self.verify_list(
+            self.proxy.action_plans,
+            action_plan.ActionPlan,
+            method_kwargs={'details': True},
+        )
+
+    def test_get_action_plan(self):
+        self.verify_get(self.proxy.get_action_plan, action_plan.ActionPlan)
+
+    def test_delete_action_plan(self):
+        self.verify_delete(
+            self.proxy.delete_action_plan, action_plan.ActionPlan
+        )
+
+    def test_start_action_plan(self):
+        res = mock.Mock(spec=action_plan.ActionPlan)
+        with mock.patch.object(
+            self.proxy, '_get_resource', return_value=res
+        ) as mock_get:
+            result = self.proxy.start_action_plan('ACTION_PLAN_UUID')
+
+        mock_get.assert_called_once_with(
+            action_plan.ActionPlan, 'ACTION_PLAN_UUID'
+        )
+        res.start.assert_called_once_with(self.proxy)
+        self.assertIs(res.start.return_value, result)
+
+    def test_cancel_action_plan(self):
+        for state, target_state in (
+            ('ONGOING', 'CANCELLING'),
+            ('RECOMMENDED', 'CANCELLED'),
+            ('PENDING', 'CANCELLED'),
+        ):
+            with self.subTest(state=state):
+                current = action_plan.ActionPlan(
+                    id='ACTION_PLAN_UUID', state=state
+                )
+                with mock.patch.object(
+                    self.proxy, '_get', return_value=current
+                ) as mock_get:
+                    with mock.patch.object(
+                        self.proxy, '_patch', return_value='result'
+                    ) as mock_patch:
+                        result = self.proxy.cancel_action_plan(
+                            'ACTION_PLAN_UUID'
+                        )
+
+                mock_get.assert_called_once_with(
+                    action_plan.ActionPlan, 'ACTION_PLAN_UUID'
+                )
+                mock_patch.assert_called_once_with(
+                    action_plan.ActionPlan,
+                    current,
+                    [
+                        {
+                            'op': 'replace',
+                            'path': '/state',
+                            'value': target_state,
+                        }
+                    ],
+                )
+                self.assertEqual('result', result)
+
+    # ====== Actions ======
+
+    def test_actions(self):
+        self.verify_list(
+            self.proxy.actions,
+            action.Action,
+            method_kwargs={'action_plan_uuid': 'PLAN_UUID'},
+            expected_kwargs={
+                'action_plan_uuid': 'PLAN_UUID',
+                'details': False,
+            },
+        )
+
+    def test_actions_detailed(self):
+        self.verify_list(
+            self.proxy.actions, action.Action, method_kwargs={'details': True}
+        )
+
+    def test_get_action(self):
+        self.verify_get(self.proxy.get_action, action.Action)
+
+    def test_skip_action(self):
+        res = mock.Mock()
+        with mock.patch.object(
+            self.proxy, '_get_resource', return_value=res
+        ) as mock_get:
+            with mock.patch.object(
+                utils, 'select_microversion', return_value='1.5'
+            ) as mock_select:
+                result = self.proxy.skip_action('ACTION_UUID')
+
+        mock_select.assert_called_once_with(self.proxy, minimum='1.5')
+        mock_get.assert_called_once_with(action.Action, 'ACTION_UUID')
+        res.patch.assert_called_once_with(
+            self.proxy,
+            [{'op': 'replace', 'path': '/state', 'value': 'SKIPPED'}],
+            microversion='1.5',
+        )
+        self.assertIs(res.patch.return_value, result)
+
+    def test_skip_action_with_status_message(self):
+        res = mock.Mock()
+        with mock.patch.object(
+            self.proxy, '_get_resource', return_value=res
+        ) as mock_get:
+            with mock.patch.object(
+                utils, 'select_microversion', return_value='1.5'
+            ) as mock_select:
+                result = self.proxy.skip_action(
+                    'ACTION_UUID', status_message='maintenance'
+                )
+
+        mock_select.assert_called_once_with(self.proxy, minimum='1.5')
+        mock_get.assert_called_once_with(action.Action, 'ACTION_UUID')
+        res.patch.assert_called_once_with(
+            self.proxy,
+            [
+                {'op': 'replace', 'path': '/state', 'value': 'SKIPPED'},
+                {
+                    'op': 'replace',
+                    'path': '/status_message',
+                    'value': 'maintenance',
+                },
+            ],
+            microversion='1.5',
+        )
+        self.assertIs(res.patch.return_value, result)
+
+    def test_update_action_status_message(self):
+        res = mock.Mock()
+        with mock.patch.object(
+            self.proxy, '_get_resource', return_value=res
+        ) as mock_get:
+            with mock.patch.object(
+                utils, 'select_microversion', return_value='1.5'
+            ) as mock_select:
+                result = self.proxy.update_action_status_message(
+                    'ACTION_UUID', 'maintenance'
+                )
+
+        mock_select.assert_called_once_with(self.proxy, minimum='1.5')
+        mock_get.assert_called_once_with(action.Action, 'ACTION_UUID')
+        res.patch.assert_called_once_with(
+            self.proxy,
+            [
+                {
+                    'op': 'replace',
+                    'path': '/status_message',
+                    'value': 'maintenance',
+                }
+            ],
+            microversion='1.5',
+        )
+        self.assertIs(res.patch.return_value, result)
 
     # ====== Goals ======
 
