@@ -16,6 +16,8 @@ import requests
 
 from openstack import exceptions
 from openstack.resource_optimization.v1 import _proxy
+from openstack.resource_optimization.v1 import audit
+from openstack.resource_optimization.v1 import audit_template
 from openstack.resource_optimization.v1 import goal
 from openstack.resource_optimization.v1 import scoring_engine
 from openstack.resource_optimization.v1 import service
@@ -27,6 +29,70 @@ class TestResourceOptimizationProxy(test_proxy_base.TestProxyBase):
     def setUp(self):
         super().setUp()
         self.proxy = _proxy.Proxy(self.session)
+
+    # ====== Audits ======
+
+    def test_audits(self):
+        self.verify_list(
+            self.proxy.audits,
+            audit.Audit,
+            method_kwargs={'goal': 'dummy'},
+            expected_kwargs={'goal': 'dummy', 'details': False},
+        )
+
+    def test_audits_detailed(self):
+        self.verify_list(
+            self.proxy.audits, audit.Audit, method_kwargs={'details': True}
+        )
+
+    def test_get_audit(self):
+        self.verify_get(self.proxy.get_audit, audit.Audit)
+
+    def test_create_audit(self):
+        self.verify_create(self.proxy.create_audit, audit.Audit)
+
+    def test_update_audit(self):
+        self.verify_update(self.proxy.update_audit, audit.Audit)
+
+    def test_delete_audit(self):
+        self.verify_delete(self.proxy.delete_audit, audit.Audit)
+
+    # ====== Audit templates ======
+
+    def test_audit_templates(self):
+        self.verify_list(
+            self.proxy.audit_templates,
+            audit_template.AuditTemplate,
+            method_kwargs={'strategy': 'dummy'},
+            expected_kwargs={'strategy': 'dummy', 'details': False},
+        )
+
+    def test_audit_templates_detailed(self):
+        self.verify_list(
+            self.proxy.audit_templates,
+            audit_template.AuditTemplate,
+            method_kwargs={'details': True},
+        )
+
+    def test_get_audit_template(self):
+        self.verify_get(
+            self.proxy.get_audit_template, audit_template.AuditTemplate
+        )
+
+    def test_create_audit_template(self):
+        self.verify_create(
+            self.proxy.create_audit_template, audit_template.AuditTemplate
+        )
+
+    def test_update_audit_template(self):
+        self.verify_update(
+            self.proxy.update_audit_template, audit_template.AuditTemplate
+        )
+
+    def test_delete_audit_template(self):
+        self.verify_delete(
+            self.proxy.delete_audit_template, audit_template.AuditTemplate
+        )
 
     # ====== Goals ======
 

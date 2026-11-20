@@ -16,6 +16,10 @@ from collections.abc import Generator
 from typing import Any, ClassVar, Literal
 
 from openstack import proxy
+from openstack.resource_optimization.v1 import audit as _audit
+from openstack.resource_optimization.v1 import (
+    audit_template as _audit_template,
+)
 from openstack.resource_optimization.v1 import goal as _goal
 from openstack.resource_optimization.v1 import (
     scoring_engine as _scoring_engine,
@@ -26,6 +30,228 @@ from openstack.resource_optimization.v1 import strategy as _strategy
 
 class Proxy(proxy.Proxy):
     api_version: ClassVar[Literal['1']] = '1'
+
+    # ====== Audits ======
+
+    def audits(
+        self,
+        *,
+        details: bool = False,
+        **query: Any,
+    ) -> Generator[_audit.Audit, None, None]:
+        """Retrieve a generator of audits.
+
+        :param details: Whether to return detailed audit records, which
+            are provided by the ``/audits/detail`` endpoint. Watcher
+            collection endpoints return summary records by default.
+        :param query: Optional query parameters to be sent to restrict
+            the audits to be returned. Available parameters include:
+
+            * ``goal``: The UUID or name of a goal to filter audits by.
+            * ``strategy``: The UUID or name of a strategy to filter
+              audits by.
+            * ``limit``: Requests at most the specified number of items
+              be returned from the query.
+            * ``marker``: Specifies the UUID of the last-seen item. Use
+              the ``limit`` parameter to make an initial limited request
+              and use the UUID of the last-seen item from the response
+              as the ``marker`` value in a subsequent limited request.
+            * ``sort_dir``: Sorts the response by the requested sort
+              direction, either ``asc`` (the default) or ``desc``.
+            * ``sort_key``: Sorts the response by the requested
+              attribute.
+
+        :returns: A generator of audit instances.
+        """
+        return self._list(_audit.Audit, details=details, **query)
+
+    def get_audit(
+        self,
+        audit: str | _audit.Audit,
+    ) -> _audit.Audit:
+        """Get a single audit.
+
+        :param audit: The value can be the UUID or name of an audit, or
+            a :class:`~openstack.resource_optimization.v1.audit.Audit`
+            instance.
+        :returns: One
+            :class:`~openstack.resource_optimization.v1.audit.Audit`
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            audit matching the criteria could be found.
+        """
+        return self._get(_audit.Audit, audit)
+
+    def create_audit(self, **attrs: Any) -> _audit.Audit:
+        """Create a new audit from attributes.
+
+        :param attrs: Keyword arguments that will be used to create an
+            :class:`~openstack.resource_optimization.v1.audit.Audit`.
+            They are comprised of the writable properties of the
+            ``Audit`` class. Either ``audit_template_uuid`` or ``goal``
+            must be provided and ``audit_type`` is required. The
+            ``scope`` attribute is populated by the server and is
+            ignored when creating an audit.
+        :returns: The results of audit creation.
+        """
+        return self._create(_audit.Audit, **attrs)
+
+    def update_audit(
+        self,
+        audit: str | _audit.Audit,
+        **attrs: Any,
+    ) -> _audit.Audit:
+        """Update an audit.
+
+        The changes are sent to the server as a JSON Patch document.
+
+        :param audit: The value can be the UUID or name of an audit, or
+            a :class:`~openstack.resource_optimization.v1.audit.Audit`
+            instance.
+        :param attrs: The attributes to update on the audit represented
+            by the ``audit`` parameter.
+        :returns: The updated audit.
+        """
+        return self._update(_audit.Audit, audit, **attrs)
+
+    def delete_audit(
+        self,
+        audit: str | _audit.Audit,
+        ignore_missing: bool = True,
+    ) -> None:
+        """Delete an audit.
+
+        :param audit: The value can be the UUID or name of an audit, or
+            a :class:`~openstack.resource_optimization.v1.audit.Audit`
+            instance.
+        :param ignore_missing: When set to ``False``, an exception
+            :class:`~openstack.exceptions.NotFoundException` will be
+            raised when the audit could not be found. When set to
+            ``True``, no exception will be raised when attempting to
+            delete a non-existent audit.
+        :returns: ``None``
+        """
+        self._delete(_audit.Audit, audit, ignore_missing=ignore_missing)
+
+    # ====== Audit templates ======
+
+    def audit_templates(
+        self,
+        *,
+        details: bool = False,
+        **query: Any,
+    ) -> Generator[_audit_template.AuditTemplate, None, None]:
+        """Retrieve a generator of audit templates.
+
+        :param details: Whether to return detailed audit template
+            records, which are provided by the ``/audit_templates/detail``
+            endpoint. Watcher collection endpoints return summary
+            records by default.
+        :param query: Optional query parameters to be sent to restrict
+            the audit templates to be returned. Available parameters
+            include:
+
+            * ``goal``: The UUID or name of a goal to filter audit
+              templates by.
+            * ``strategy``: The UUID or name of a strategy to filter
+              audit templates by.
+            * ``limit``: Requests at most the specified number of items
+              be returned from the query.
+            * ``marker``: Specifies the UUID of the last-seen item. Use
+              the ``limit`` parameter to make an initial limited request
+              and use the UUID of the last-seen item from the response
+              as the ``marker`` value in a subsequent limited request.
+            * ``sort_dir``: Sorts the response by the requested sort
+              direction, either ``asc`` (the default) or ``desc``.
+            * ``sort_key``: Sorts the response by the requested
+              attribute.
+
+        :returns: A generator of audit template instances.
+        """
+        return self._list(
+            _audit_template.AuditTemplate, details=details, **query
+        )
+
+    def get_audit_template(
+        self,
+        audit_template: str | _audit_template.AuditTemplate,
+    ) -> _audit_template.AuditTemplate:
+        """Get a single audit template.
+
+        :param audit_template: The value can be the UUID or name of an
+            audit template, or a
+            :class:`~openstack.resource_optimization.v1.audit_template.AuditTemplate`
+            instance.
+        :returns: One
+            :class:`~openstack.resource_optimization.v1.audit_template.AuditTemplate`
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            audit template matching the criteria could be found.
+        """
+        return self._get(_audit_template.AuditTemplate, audit_template)
+
+    def create_audit_template(
+        self, **attrs: Any
+    ) -> _audit_template.AuditTemplate:
+        """Create a new audit template from attributes.
+
+        :param attrs: Keyword arguments that will be used to create an
+            :class:`~openstack.resource_optimization.v1.audit_template.AuditTemplate`.
+            They are comprised of the writable properties of the
+            ``AuditTemplate`` class. ``name`` and ``goal`` are
+            required; use the ``goal`` and ``strategy`` attributes with
+            a UUID or a name, not ``goal_uuid`` or ``strategy_uuid``.
+        :returns: The results of audit template creation.
+        """
+        return self._create(_audit_template.AuditTemplate, **attrs)
+
+    def update_audit_template(
+        self,
+        audit_template: str | _audit_template.AuditTemplate,
+        **attrs: Any,
+    ) -> _audit_template.AuditTemplate:
+        """Update an audit template.
+
+        The changes are sent to the server as a JSON Patch document.
+        Use the ``goal`` and ``strategy`` attributes to change the
+        relations, not ``goal_uuid`` or ``strategy_uuid``. Watcher
+        requires new ``default_parameters`` in the same request when
+        the goal or strategy changes on a template that already has
+        default parameters.
+
+        :param audit_template: The value can be the UUID or name of an
+            audit template, or a
+            :class:`~openstack.resource_optimization.v1.audit_template.AuditTemplate`
+            instance.
+        :param attrs: The attributes to update on the audit template
+            represented by the ``audit_template`` parameter.
+        :returns: The updated audit template.
+        """
+        return self._update(
+            _audit_template.AuditTemplate, audit_template, **attrs
+        )
+
+    def delete_audit_template(
+        self,
+        audit_template: str | _audit_template.AuditTemplate,
+        ignore_missing: bool = True,
+    ) -> None:
+        """Delete an audit template.
+
+        :param audit_template: The value can be the UUID or name of an
+            audit template, or a
+            :class:`~openstack.resource_optimization.v1.audit_template.AuditTemplate`
+            instance.
+        :param ignore_missing: When set to ``False``, an exception
+            :class:`~openstack.exceptions.NotFoundException` will be
+            raised when the audit template could not be found. When set
+            to ``True``, no exception will be raised when attempting to
+            delete a non-existent audit template.
+        :returns: ``None``
+        """
+        self._delete(
+            _audit_template.AuditTemplate,
+            audit_template,
+            ignore_missing=ignore_missing,
+        )
 
     # ====== Goals ======
 

@@ -14,3 +14,7 @@ features:
     strategies, scoring engines and services, including detailed listings.
     Strategies can be filtered by goal. Use ``strategy_states`` to list
     the live state entries for a strategy.
+  - |
+    The resource optimization (Watcher) proxy supports creating, listing,
+    fetching, updating and deleting audits and audit templates. Both can
+    be filtered by goal and strategy. Updates use JSON Patch.

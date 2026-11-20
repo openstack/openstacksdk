@@ -13,6 +13,21 @@ The resource optimization high-level interface is available through the
 detected. The service is also available through the ``infra_optim``
 alias.
 
+Audit Operations
+^^^^^^^^^^^^^^^^
+
+.. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
+   :noindex:
+   :members: audits, get_audit, create_audit, update_audit, delete_audit
+
+Audit Template Operations
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
+   :noindex:
+   :members: audit_templates, get_audit_template, create_audit_template,
+             update_audit_template, delete_audit_template
+
 Goal Operations
 ^^^^^^^^^^^^^^^
 
