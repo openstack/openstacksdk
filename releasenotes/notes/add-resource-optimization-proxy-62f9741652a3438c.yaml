@@ -9,3 +9,8 @@ features:
     The resource optimization (Watcher) proxy supports listing goals
     (including detailed listings via ``details=True``) and fetching a
     ``Goal`` by UUID or name.
+  - |
+    The resource optimization (Watcher) proxy supports listing and fetching
+    strategies, scoring engines and services, including detailed listings.
+    Strategies can be filtered by goal. Use ``strategy_states`` to list
+    the live state entries for a strategy.
