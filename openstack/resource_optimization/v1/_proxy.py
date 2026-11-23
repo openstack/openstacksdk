@@ -16,12 +16,14 @@ from collections.abc import Generator
 from typing import Any, ClassVar, Literal
 
 from openstack import proxy
+from openstack import resource
 from openstack.resource_optimization.v1 import action as _action
 from openstack.resource_optimization.v1 import action_plan as _action_plan
 from openstack.resource_optimization.v1 import audit as _audit
 from openstack.resource_optimization.v1 import (
     audit_template as _audit_template,
 )
+from openstack.resource_optimization.v1 import data_model as _data_model
 from openstack.resource_optimization.v1 import goal as _goal
 from openstack.resource_optimization.v1 import (
     scoring_engine as _scoring_engine,
@@ -739,3 +741,72 @@ class Proxy(proxy.Proxy):
             service matching the criteria could be found.
         """
         return self._get(_service.Service, service)
+
+    # ====== Data model ======
+
+    def get_data_model(
+        self,
+        data_model_type: str = 'compute',
+        audit: str | _audit.Audit | None = None,
+    ) -> _data_model.DataModel:
+        """Get the cluster data model.
+
+        The data model is not a standard collection or an individually
+        addressable resource. It requires API microversion 1.3 or later.
+        Watcher's extended compute attributes, ``server_pinned_az`` and
+        ``server_flavor_extra_specs``, are included when the server
+        provides API microversion 1.6 and enables extended attributes.
+
+        :param data_model_type: The type of data model to retrieve.
+            Watcher currently supports only ``compute``.
+        :param audit: An optional audit whose scope should be used to
+            filter the data model. The value can be the UUID of an audit,
+            or a
+            :class:`~openstack.resource_optimization.v1.audit.Audit`
+            instance.
+        :returns: A
+            :class:`~openstack.resource_optimization.v1.data_model.DataModel`
+            instance.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            audit matching the criteria could be found.
+        :raises: :class:`~openstack.exceptions.NotSupported` when the
+            selected API microversion is lower than 1.3.
+        :raises: :class:`~openstack.exceptions.SDKException` when the
+            server rejects the data model type or audit scope.
+        """
+        params: dict[str, Any] = {'data_model_type': data_model_type}
+        if audit is not None:
+            params['audit_uuid'] = resource.Resource._get_id(audit)
+
+        return self._get(
+            _data_model.DataModel,
+            requires_id=False,
+            **params,
+        )
+
+    # ====== Webhooks ======
+
+    def trigger_audit(
+        self,
+        audit: str | _audit.Audit,
+    ) -> None:
+        """Trigger an EVENT audit through the webhook API.
+
+        Only ``EVENT`` audits in the ``PENDING`` or ``SUCCEEDED`` state
+        can be triggered. The server returns ``202 Accepted`` without a
+        response body. This operation requires API microversion 1.4 or
+        later.
+
+        :param audit: The value can be the UUID of an audit, or a
+            :class:`~openstack.resource_optimization.v1.audit.Audit`
+            instance.
+        :returns: ``None``
+        :raises: :class:`~openstack.exceptions.NotSupported` when the
+            selected API microversion is lower than 1.4.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when
+            the audit does not exist.
+        :raises: :class:`~openstack.exceptions.SDKException` when the
+            server rejects the audit type or state.
+        """
+        res = self._get_resource(_audit.Audit, audit)
+        res.trigger(self)

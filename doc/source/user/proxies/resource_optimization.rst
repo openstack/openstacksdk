@@ -20,6 +20,13 @@ Audit Operations
    :noindex:
    :members: audits, get_audit, create_audit, update_audit, delete_audit
 
+Audit Webhook Operations
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
+   :noindex:
+   :members: trigger_audit
+
 Audit Template Operations
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -70,3 +77,10 @@ Service Operations
 .. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
    :noindex:
    :members: services, get_service
+
+Data Model Operations
+^^^^^^^^^^^^^^^^^^^^^
+
+.. autoclass:: openstack.resource_optimization.v1._proxy.Proxy
+   :noindex:
+   :members: get_data_model

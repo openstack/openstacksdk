@@ -20,12 +20,15 @@ from openstack.resource_optimization.v1 import action
 from openstack.resource_optimization.v1 import action_plan
 from openstack.resource_optimization.v1 import audit
 from openstack.resource_optimization.v1 import audit_template
+from openstack.resource_optimization.v1 import data_model
 from openstack.resource_optimization.v1 import goal
 from openstack.resource_optimization.v1 import scoring_engine
 from openstack.resource_optimization.v1 import service
 from openstack.resource_optimization.v1 import strategy
 from openstack.tests.unit import test_proxy_base as test_proxy_base
 from openstack import utils
+
+AUDIT_UUID = '65a5da84-5819-4aea-8278-a28d2b489028'
 
 
 class TestResourceOptimizationProxy(test_proxy_base.TestProxyBase):
@@ -377,3 +380,29 @@ class TestResourceOptimizationProxy(test_proxy_base.TestProxyBase):
 
     def test_get_service(self):
         self.verify_get(self.proxy.get_service, service.Service)
+
+    # ====== Data model ======
+
+    def test_get_data_model(self):
+        self.verify_get(
+            self.proxy.get_data_model,
+            data_model.DataModel,
+            method_args=[],
+            expected_kwargs={
+                'requires_id': False,
+                'data_model_type': 'compute',
+            },
+        )
+
+    # ====== Webhooks ======
+
+    def test_trigger_audit(self):
+        res = mock.Mock(spec=audit.Audit)
+        with mock.patch.object(
+            self.proxy, '_get_resource', return_value=res
+        ) as mock_get:
+            result = self.proxy.trigger_audit(AUDIT_UUID)
+
+        mock_get.assert_called_once_with(audit.Audit, AUDIT_UUID)
+        res.trigger.assert_called_once_with(self.proxy)
+        self.assertIsNone(result)

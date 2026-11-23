@@ -34,16 +34,8 @@ class BaseResourceOptimizationTest(base.BaseFunctionalTest):
             'resource-optimization', min_microversion=self.min_microversion
         )
 
-    def create_action_plan(self):
-        """Create a safe audit and wait for its action plan.
-
-        The ``dummy`` goal and strategy only produce ``nop`` and
-        ``sleep`` actions, so an action plan can be inspected without
-        touching real resources. ``auto_trigger`` is disabled so the
-        action plan stays in the ``RECOMMENDED`` state.
-
-        :returns: A tuple of the created audit and action plan.
-        """
+    def _dummy_goal(self):
+        """Return the dummy goal used by the functional tests."""
         conn = self.operator_cloud.resource_optimization
         goals = list(conn.goals())
         self.assertGreater(
@@ -58,17 +50,44 @@ class BaseResourceOptimizationTest(base.BaseFunctionalTest):
             'engine running?',
         )
         assert goal is not None
+        return goal
 
+    def create_audit(self, audit_type='ONESHOT'):
+        """Create a safe audit with disabled automatic execution.
+
+        The ``dummy`` goal and strategy only produce ``nop`` and
+        ``sleep`` actions. A ``ONESHOT`` audit produces an action plan
+        that can be inspected without touching real resources; ``EVENT``
+        audits are not triggered automatically.
+
+        :param audit_type: The type of audit to create, for example
+            ``ONESHOT`` or ``EVENT``.
+        :returns: The created audit.
+        """
+        conn = self.operator_cloud.resource_optimization
         audit = conn.create_audit(
             name=self.getUniqueString(),
-            audit_type='ONESHOT',
-            goal=goal.id,
+            audit_type=audit_type,
+            goal=self._dummy_goal().id,
             strategy='dummy',
             auto_trigger=False,
         )
+        self.addCleanup(self._delete_audit, audit)
+        return audit
+
+    def create_action_plan(self):
+        """Create a safe audit and wait for its action plan.
+
+        The ``dummy`` goal and strategy only produce ``nop`` and
+        ``sleep`` actions, so an action plan can be inspected without
+        touching real resources. ``auto_trigger`` is disabled so the
+        action plan stays in the ``RECOMMENDED`` state.
+
+        :returns: A tuple of the created audit and action plan.
+        """
+        audit = self.create_audit()
         # Cleanups run in reverse order, so the action plan is deleted
         # before the audit.
-        self.addCleanup(self._delete_audit, audit)
         action_plan = self._wait_for_action_plan(audit)
         self.addCleanup(self._delete_action_plan, action_plan)
         return audit, action_plan

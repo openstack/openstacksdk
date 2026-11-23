@@ -11,9 +11,12 @@
 # under the License.
 
 from keystoneauth1 import adapter
+from keystoneauth1 import discover
 
+from openstack import exceptions
 from openstack import resource
 from openstack.resource_optimization.v1 import _common
+from openstack import utils
 
 
 class Audit(_common.Resource):
@@ -121,6 +124,43 @@ class Audit(_common.Resource):
     # built out of an ID, such as when updating through the proxy.
     #: The UUID of this audit.
     id = resource.Body('uuid', alternate_id=True)
+
+    def trigger(
+        self,
+        session: adapter.Adapter,
+        *,
+        microversion: str | None = None,
+    ) -> None:
+        """Trigger this audit through the webhook API.
+
+        Only ``EVENT`` audits in the ``PENDING`` or ``SUCCEEDED`` state
+        can be triggered. The server returns ``202 Accepted`` without a
+        response body.
+
+        :param session: The session to use for making this request.
+        :param microversion: API version to override the negotiated one.
+        :returns: ``None``
+        :raises: :class:`~openstack.exceptions.NotSupported` when the
+            selected API microversion is lower than 1.4.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when
+            the audit does not exist.
+        :raises: :class:`~openstack.exceptions.SDKException` when the
+            server rejects the audit type or state.
+        """
+        if microversion is None:
+            microversion = utils.select_microversion(session, minimum='1.4')
+        elif discover.normalize_version_number(microversion) < (1, 4):
+            raise exceptions.NotSupported(
+                'Audit trigger requires API microversion 1.4 or later, '
+                f'but {microversion} was requested.'
+            )
+        # Watcher requires an empty JSON object in the request body.
+        response = session.post(
+            utils.urljoin('/webhooks', self.id),
+            json={},
+            microversion=microversion,
+        )
+        exceptions.raise_from_response(response)
 
     @classmethod
     def _transform_create_request(
