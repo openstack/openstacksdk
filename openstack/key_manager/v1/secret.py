@@ -13,6 +13,7 @@
 from typing import Self
 
 from keystoneauth1 import adapter
+from keystoneauth1 import discover
 
 from openstack import exceptions
 from openstack.key_manager.v1 import _format
@@ -158,7 +159,7 @@ class Secret(resource.Resource):
 
         Requires key-manager microversion 1.3. Prefer
         :meth:`~openstack.key_manager.v1._proxy.Proxy.migrate_secret_store`
-        which enforces that and accepts UUID/URI/``SecretStore``.
+        which also accepts UUID/URI/``SecretStore``.
 
         :param session: The session to use for making this request.
         :param secret_store_id: Destination store UUID (or trailing path
@@ -166,9 +167,16 @@ class Secret(resource.Resource):
         :param microversion: API microversion to use. Defaults to the
             negotiated microversion for this resource.
         :returns: None
+        :raises: :exc:`~openstack.exceptions.NotSupported` if the selected
+            microversion is lower than 1.3 or cannot be determined.
         """
         if microversion is None:
-            microversion = self._get_microversion(session)
+            microversion = self._assert_microversion_for(session, '1.3')
+        elif discover.normalize_version_number(microversion) < (1, 3):
+            raise exceptions.NotSupported(
+                f"API version 1.3 is required, but {microversion} "
+                "will be used."
+            )
         url = utils.urljoin(
             self.base_path, self.id, 'secret-store', secret_store_id
         )
