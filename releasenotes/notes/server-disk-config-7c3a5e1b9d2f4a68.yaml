@@ -1,0 +1,8 @@
+---
+features:
+  - |
+    The ``resize`` and ``rebuild`` server actions now take a
+    ``disk_config`` argument, which is sent as the ``OS-DCF:diskConfig``
+    field the compute API reads to decide how the disk of the resized or
+    rebuilt server is partitioned. It is one of ``AUTO`` or ``MANUAL``,
+    and is left out of the request when it is not given.

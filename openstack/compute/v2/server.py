@@ -454,6 +454,7 @@ class Server(resource.Resource, metadata.MetadataMixin, tag.TagMixin):
         description: str | UNSET | None = UNSET,
         trusted_image_certificates: (list[str] | UNSET | None) = UNSET,
         hostname: str | UNSET | None = UNSET,
+        disk_config: str | UNSET | None = UNSET,
     ) -> Self:
         """Rebuild the server with the given arguments.
 
@@ -479,6 +480,8 @@ class Server(resource.Resource, metadata.MetadataMixin, tag.TagMixin):
             2.78)
         :param hostname: The hostname to set on the updated server. (Optional)
             (Requires API microversion 2.90)
+        :param disk_config: How the disk is partitioned on the rebuilt
+            server. One of: ``AUTO``, ``MANUAL``. (Optional)
         :returns: The updated server.
         """
         action: dict[str, Any] = {'imageRef': resource.Resource._get_id(image)}
@@ -504,20 +507,33 @@ class Server(resource.Resource, metadata.MetadataMixin, tag.TagMixin):
             action['trusted_image_certificates'] = trusted_image_certificates
         if hostname is not UNSET:
             action['hostname'] = hostname
+        if disk_config is not UNSET:
+            action['OS-DCF:diskConfig'] = disk_config
 
         body = {'rebuild': action}
         response = self._action(session, body)
         self._translate_response(response)
         return self
 
-    def resize(self, session: adapter.Adapter, flavor: Any) -> None:
+    def resize(
+        self,
+        session: adapter.Adapter,
+        flavor: str,
+        *,
+        disk_config: str | UNSET | None = UNSET,
+    ) -> None:
         """Resize server to flavor reference.
 
         :param session: The session to use for making this request.
         :param flavor: The server to resize to.
+        :param disk_config: How the disk is partitioned on the resized
+            server. One of: ``AUTO``, ``MANUAL``. (Optional)
         :returns: None
         """
-        body = {'resize': {'flavorRef': flavor}}
+        action: dict[str, object] = {'flavorRef': flavor}
+        if disk_config is not UNSET:
+            action['OS-DCF:diskConfig'] = disk_config
+        body = {'resize': action}
         self._action(session, body)
 
     def confirm_resize(self, session: adapter.Adapter) -> None:

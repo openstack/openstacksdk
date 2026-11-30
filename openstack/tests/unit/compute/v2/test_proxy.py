@@ -1122,6 +1122,17 @@ class TestCompute(TestComputeProxy):
             self.proxy.resize_server,
             method_args=["value", "test-flavor"],
             expected_args=[self.proxy, "test-flavor"],
+            expected_kwargs={"disk_config": UNSET},
+        )
+
+    def test_server_resize_with_disk_config(self):
+        self._verify(
+            "openstack.compute.v2.server.Server.resize",
+            self.proxy.resize_server,
+            method_args=["value", "test-flavor"],
+            method_kwargs={"disk_config": "MANUAL"},
+            expected_args=[self.proxy, "test-flavor"],
+            expected_kwargs={"disk_config": "MANUAL"},
         )
 
     def test_server_confirm_resize(self):
