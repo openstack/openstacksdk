@@ -925,6 +925,7 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
         ) = None,
         boot_from_volume: bool = False,
         volume_size: str | int = '50',
+        volume_type: str | None = None,
         boot_volume: str | dict[str, Any] | None = None,
         volumes: list[str | dict[str, Any]] | None = None,
         nat_destination: str | None = None,
@@ -1195,6 +1196,7 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
             volume_size=str(volume_size),
             terminate_volume=terminate_volume,
             volumes=volumes,
+            volume_type=volume_type,
             kwargs=kwargs,
         )
 
@@ -1244,12 +1246,14 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
 
     def _get_boot_from_volume_kwargs(
         self,
+        *,
         image: str | _image.Image | dict[str, Any] | None,
         boot_from_volume: bool,
         boot_volume: str | dict[str, Any] | None,
         volume_size: str,
         terminate_volume: bool,
         volumes: list[str | dict[str, Any]],
+        volume_type: str | None,
         kwargs: dict[str, Any],
     ) -> dict[str, Any]:
         """Return block device mappings
@@ -1287,6 +1291,8 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                 'uuid': volume_id,
                 'source_type': 'volume',
             }
+            if volume_type is not None:
+                block_mapping['volume_type'] = volume_type
             kwargs['block_device_mapping_v2'].append(block_mapping)
             kwargs['imageRef'] = ''
         elif boot_from_volume:
@@ -1316,6 +1322,8 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                 'source_type': 'image',
                 'volume_size': volume_size,
             }
+            if volume_type is not None:
+                block_mapping['volume_type'] = volume_type
             kwargs['block_device_mapping_v2'].append(block_mapping)
             kwargs['imageRef'] = ''
 
@@ -1329,6 +1337,8 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                 'source_type': 'image',
                 'uuid': kwargs['imageRef'],
             }
+            if volume_type is not None:
+                block_mapping['volume_type'] = volume_type
             kwargs['block_device_mapping_v2'].append(block_mapping)
 
         for volume in volumes:
