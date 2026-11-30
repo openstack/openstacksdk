@@ -15,7 +15,7 @@ from collections.abc import Generator
 import datetime
 import operator
 import time
-from typing import Any, TYPE_CHECKING, cast, overload
+from typing import Any, cast, overload
 import warnings
 
 import iso8601
@@ -38,11 +38,6 @@ from openstack.image.v2 import image as _image
 from openstack import resource
 from openstack import utils
 from openstack import warnings as os_warnings
-
-if TYPE_CHECKING:
-    from openstack.block_storage.v3 import _proxy as _block_storage_proxy
-    from openstack.image.v2 import _proxy as _image_proxy
-
 
 _SERVER_FIELDS = (
     'accessIPv4',
@@ -1164,8 +1159,10 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                     )
                 kwargs['imageRef'] = image['id']
             else:
-                image_obj = self.image.find_image(image, ignore_missing=False)
-                kwargs['imageRef'] = image_obj.id
+                image_id = self.image.find_image(
+                    image, ignore_missing=False
+                ).id
+                kwargs['imageRef'] = image_id
 
         if isinstance(flavor, dict):
             if not isinstance(flavor, resource.Resource):
@@ -1280,10 +1277,9 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                     )
                 volume_id = boot_volume['id']
             else:
-                boot_volume_obj = cast(
-                    '_block_storage_proxy.Proxy', self.block_storage
-                ).find_volume(boot_volume, ignore_missing=False)
-                volume_id = boot_volume_obj['id']
+                volume_id = self.block_storage.find_volume(
+                    boot_volume, ignore_missing=False
+                ).id
             block_mapping = {
                 'boot_index': '0',
                 'delete_on_termination': terminate_volume,
@@ -1302,22 +1298,26 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                         "string name or ID or an Image object instead.",
                         os_warnings.RemovedInSDK50Warning,
                     )
-                image_obj = image
+                image_id = image['id']
+            elif image:
+                image_id = self.image.find_image(
+                    image, ignore_missing=False
+                ).id
             else:
-                image_obj = cast('_image_proxy.Proxy', self.image).find_image(
-                    cast('str', image), ignore_missing=False
+                raise exceptions.SDKException(
+                    'boot_from_volume requested but no image provided'
                 )
 
             block_mapping = {
                 'boot_index': '0',
                 'delete_on_termination': terminate_volume,
                 'destination_type': 'volume',
-                'uuid': image_obj['id'],
+                'uuid': image_id,
                 'source_type': 'image',
                 'volume_size': volume_size,
             }
-            kwargs['imageRef'] = ''
             kwargs['block_device_mapping_v2'].append(block_mapping)
+            kwargs['imageRef'] = ''
 
         if volumes and kwargs['imageRef']:
             # If we're attaching volumes on boot but booting from an image,
@@ -1342,10 +1342,9 @@ class ComputeCloudMixin(_network_common.NetworkCommonCloudMixin):
                     )
                 volume_id = volume['id']
             else:
-                volume_obj = cast(
-                    '_block_storage_proxy.Proxy', self.block_storage
-                ).find_volume(volume, ignore_missing=False)
-                volume_id = volume_obj['id']
+                volume_id = self.block_storage.find_volume(
+                    volume, ignore_missing=False
+                ).id
             block_mapping = {
                 'boot_index': '-1',
                 'delete_on_termination': False,
