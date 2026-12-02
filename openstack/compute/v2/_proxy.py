@@ -1204,6 +1204,8 @@ class Proxy(proxy.Proxy):
             **path** and **contents** key, to be injected
             into the rebuilt server at launch.
             *Default: None*
+        :param disk_config: How the disk is partitioned on the rebuilt
+            server. One of: ``AUTO``, ``MANUAL``. *Default: None*
 
         :returns: The rebuilt :class:`~openstack.compute.v2.server.Server`
             instance.
@@ -1212,7 +1214,11 @@ class Proxy(proxy.Proxy):
         return server.rebuild(self, image=image, **attrs)
 
     def resize_server(
-        self, server: str | _server.Server, flavor: str | _flavor.Flavor
+        self,
+        server: str | _server.Server,
+        flavor: str | _flavor.Flavor,
+        *,
+        disk_config: str | UNSET | None = UNSET,
     ) -> None:
         """Resize a server
 
@@ -1220,12 +1226,14 @@ class Proxy(proxy.Proxy):
             :class:`~openstack.compute.v2.server.Server` instance.
         :param flavor: Either the ID of a flavor or a
             :class:`~openstack.compute.v2.flavor.Flavor` instance.
+        :param disk_config: How the disk is partitioned on the resized
+            server. One of: ``AUTO``, ``MANUAL``. (Optional)
 
         :returns: None
         """
         server = self._get_resource(_server.Server, server)
         flavor_id = resource.Resource._get_id(flavor)
-        server.resize(self, flavor_id)
+        server.resize(self, flavor_id, disk_config=disk_config)
 
     def confirm_server_resize(self, server: str | _server.Server) -> None:
         """Confirm a server resize

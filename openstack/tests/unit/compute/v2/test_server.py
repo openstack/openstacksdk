@@ -534,6 +534,31 @@ class TestServer(base.TestCase):
             microversion=self.sess.default_microversion,
         )
 
+    def test_rebuild_with_disk_config(self):
+        sot = server.Server(**EXAMPLE)
+        # Let the translate pass through, that portion is tested elsewhere
+        mock.patch.object(sot, '_translate_response').start()
+        self.addCleanup(mock.patch.stopall)
+
+        result = sot.rebuild(self.sess, '123', disk_config='AUTO')
+
+        self.assertIsInstance(result, server.Server)
+
+        url = 'servers/IDENTIFIER/action'
+        body = {
+            "rebuild": {
+                "imageRef": "123",
+                "OS-DCF:diskConfig": "AUTO",
+            }
+        }
+        headers = {'Accept': ''}
+        self.sess.post.assert_called_with(
+            url,
+            json=body,
+            headers=headers,
+            microversion=self.sess.default_microversion,
+        )
+
     def test_rebuild_none_values(self):
         sot = server.Server(**EXAMPLE)
         # Let the translate pass through, that portion is tested elsewhere
@@ -580,6 +605,21 @@ class TestServer(base.TestCase):
 
         url = 'servers/IDENTIFIER/action'
         body = {"resize": {"flavorRef": "2"}}
+        headers = {'Accept': ''}
+        self.sess.post.assert_called_with(
+            url,
+            json=body,
+            headers=headers,
+            microversion=self.sess.default_microversion,
+        )
+
+    def test_resize_with_disk_config(self):
+        sot = server.Server(**EXAMPLE)
+
+        self.assertIsNone(sot.resize(self.sess, '2', disk_config='MANUAL'))
+
+        url = 'servers/IDENTIFIER/action'
+        body = {"resize": {"flavorRef": "2", "OS-DCF:diskConfig": "MANUAL"}}
         headers = {'Accept': ''}
         self.sess.post.assert_called_with(
             url,
