@@ -244,14 +244,21 @@ class TestSecret(base.TestCase):
             microversion='1.3',
         )
 
-    def test_migrate_store_explicit_microversion(self):
+    def test_migrate_store_negotiated_microversion(self):
         sot = secret.Secret(id=ID_VAL)
-        sess = self._session()
-        resp = mock.Mock()
-        resp.status_code = 204
-        sess.put.return_value = resp
-        sot.migrate_store(sess, STORE_ID, microversion='1.3')
+        sess = self._session(microversion_range=((1, 0), (1, 3)))
+
+        sot.migrate_store(sess, STORE_ID)
+
         sess.put.assert_called_once_with(
             f'secrets/123/secret-store/{STORE_ID}',
             microversion='1.3',
         )
+
+    def test_migrate_store_invalid_microversion(self):
+        sot = secret.Secret(id=ID_VAL)
+        sess = self._session(microversion_range=((1, 0), (1, 2)))
+        self.assertRaises(
+            exceptions.NotSupported, sot.migrate_store, sess, STORE_ID
+        )
+        sess.put.assert_not_called()
