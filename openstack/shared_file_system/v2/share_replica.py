@@ -25,7 +25,7 @@ class ShareReplica(resource.Resource):
     resources_key = "share_replicas"
     base_path = "share-replicas"
 
-    _min_microversion = '2.11'
+    _min_microversion = "2.56"
 
     # capbilities
     allow_create = True
