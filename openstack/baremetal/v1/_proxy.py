@@ -341,8 +341,14 @@ class Proxy(proxy.Proxy):
 
             * ``associated``: Only return those which are, or are not,
               associated with an ``instance_id``.
+            * ``chassis_id``: Only return those in the chassis with the
+              specified UUID.
+            * ``conductor``: Only return those managed by the specified
+              conductor host.
             * ``conductor_group``: Only return those in the specified
               ``conductor_group``.
+            * ``description_contains``: Only return those whose
+              ``description`` contains the specified string.
             * ``driver``: Only return those with the specified ``driver``.
             * ``fault``: Only return those with the specified fault type.
             * ``fields``: A list containing one or more fields to be returned
@@ -352,17 +358,25 @@ class Proxy(proxy.Proxy):
               UUID or an empty set if not found.
             * ``is_maintenance``: Only return those with ``maintenance`` set to
               ``True`` or ``False``.
+            * ``is_retired``: Only return those with ``retired`` set to
+              ``True`` or ``False``.
+            * ``lessee``: Only return those leased to the specified project.
             * ``limit``: Requests at most the specified number of nodes be
               returned from the query.
             * ``marker``: Specifies the ID of the last-seen node. Use the
               ``limit`` parameter to make an initial limited request and
               use the ID of the last-seen node from the response as
               the ``marker`` value in a subsequent limited request.
+            * ``owner``: Only return those owned by the specified project.
+            * ``project``: Only return those owned by, or leased to, the
+              specified project.
             * ``provision_state``: Only return those nodes with the specified
               ``provision_state``.
             * ``resource_class``: Only return those with the specified
               ``resource_class``.
             * ``shard``: Only return nodes matching the supplied shard key.
+            * ``sharded``: Only return those which do, or do not, have a
+              ``shard`` set.
             * ``sort_dir``: Sorts the response in the requested direction.
               A valid value is ``asc`` (ascending) or ``desc``
               (descending). Default is ``asc``.

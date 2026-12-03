@@ -91,19 +91,27 @@ class Node(_common.Resource):
 
     _query_mapping = resource.QueryParameters(
         'associated',
+        'conductor',
         'conductor_group',
+        'description_contains',
         'driver',
         'fault',
         'include_children',
         'instance_name',
+        'lessee',
+        'owner',
         'parent_node',
+        'project',
         'provision_state',
         'resource_class',
         'shard',
+        'sharded',
         include_sorting_defaults=True,
         fields={'format': 'csv'},
+        chassis_id='chassis_uuid',
         instance_id='instance_uuid',
         is_maintenance='maintenance',
+        is_retired='retired',
     )
 
     # Add health field to node object.

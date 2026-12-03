@@ -1,0 +1,19 @@
+---
+features:
+  - |
+    Listing bare metal nodes now supports filtering by ``chassis_id``,
+    ``conductor``, ``description_contains``, ``is_retired``, ``lessee``,
+    ``owner``, ``project`` and ``sharded``.
+fixes:
+  - |
+    Filtering bare metal nodes by ``description_contains``, ``project`` or
+    ``sharded`` was previously ignored and returned every node. Filtering by
+    ``chassis_id``, ``conductor``, ``is_retired``, ``lessee`` or ``owner``
+    previously retrieved every node and filtered them locally; these filters
+    are now applied by the bare metal service.
+upgrade:
+  - |
+    Filtering bare metal nodes by ``conductor``, ``owner``, ``lessee`` or
+    ``sharded`` now requires a bare metal service that supports API
+    microversion 1.49, 1.50, 1.65 or 1.82 respectively. Older bare metal
+    services reject these filters with an HTTP 406 error.
