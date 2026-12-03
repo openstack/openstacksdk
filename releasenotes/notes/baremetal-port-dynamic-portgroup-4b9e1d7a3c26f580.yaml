@@ -1,0 +1,16 @@
+---
+features:
+  - |
+    Bare metal ports now expose an ``is_available_for_dynamic_portgroup``
+    field, which controls whether the bare metal service's trait based
+    networking may assign the port to a dynamically created port group. It
+    can be set when creating or updating a port, and requires a bare metal
+    service that supports API microversion 1.111.
+upgrade:
+  - |
+    Bare metal port requests now use API microversion 1.111 when the bare
+    metal service supports it. From API microversion 1.105, the bare metal
+    service rejects ports whose ``local_link_connection`` contains the
+    removed ``vtep-logical-switch`` or ``vtep-physical-switch`` keys with
+    an HTTP 406 error. Remove these keys from any affected ports before
+    upgrading, using a client pinned to API microversion 1.104 or earlier.
