@@ -84,6 +84,9 @@ INJECT_NMI_VERSION = '1.29'
 CONFIG_DRIVE_REBUILD_VERSION = '1.35'
 """API version in which rebuild accepts a configdrive."""
 
+BIOS_VERSION = '1.40'
+"""API version in which BIOS settings were introduced."""
+
 RESET_INTERFACES_VERSION = '1.45'
 """API version in which the reset_interfaces parameter was introduced."""
 
@@ -92,6 +95,10 @@ CONFIG_DRIVE_DICT_VERSION = '1.56'
 
 DEPLOY_STEPS_VERSION = '1.69'
 """API version in which deploy_steps was added to node provisioning."""
+
+BIOS_REGISTRY_VERSION = '1.74'
+"""API version in which BIOS registry fields and the detail and fields
+query parameters were added."""
 
 CHANGE_BOOT_MODE_VERSION = '1.76'
 """API version in which boot_mode and secure_boot states can be changed"""

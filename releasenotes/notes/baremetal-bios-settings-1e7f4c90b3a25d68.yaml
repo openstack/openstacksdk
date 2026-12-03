@@ -1,0 +1,9 @@
+---
+features:
+  - |
+    Adds support for reading the BIOS settings of bare metal nodes with the
+    ``bios_settings()`` and ``get_bios_setting()`` bare metal calls. When
+    the bare metal service supports API microversion 1.74, the BIOS
+    registry information, such as the allowed values and whether a setting
+    is read-only, is also available. Listing BIOS settings requires API
+    microversion 1.40.

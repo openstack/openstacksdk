@@ -15,6 +15,7 @@ from unittest import mock
 
 from openstack.baremetal.v1 import _proxy
 from openstack.baremetal.v1 import allocation
+from openstack.baremetal.v1 import bios
 from openstack.baremetal.v1 import chassis
 from openstack.baremetal.v1 import conductor
 from openstack.baremetal.v1 import deploy_templates
@@ -31,6 +32,7 @@ from openstack.baremetal.v1 import volume_target
 from openstack import exceptions
 from openstack.tests.unit import base
 from openstack.tests.unit import test_proxy_base
+from openstack import utils
 
 
 _MOCK_METHOD = 'openstack.baremetal.v1._proxy.Proxy._get_with_fields'
@@ -1237,6 +1239,80 @@ class TestInspectionRules(TestBaremetalProxy):
             self.proxy.delete_inspection_rule,
             inspection_rules.InspectionRule,
             True,
+        )
+
+
+class TestBios(TestBaremetalProxy):
+    def test_bios_settings(self):
+        self.verify_list(
+            self.proxy.bios_settings,
+            bios.BiosSetting,
+            method_args=["87654321-4321-8765-4321-876543218765"],
+            expected_args=[],
+            expected_kwargs={
+                "node_id": "87654321-4321-8765-4321-876543218765",
+            },
+        )
+
+    @mock.patch.object(
+        utils, 'supports_microversion', autospec=True, return_value=True
+    )
+    def test_bios_settings_detailed(self, mock_supports):
+        self.verify_list(
+            self.proxy.bios_settings,
+            bios.BiosSetting,
+            method_args=["87654321-4321-8765-4321-876543218765"],
+            method_kwargs={"details": True},
+            expected_args=[],
+            expected_kwargs={
+                "node_id": "87654321-4321-8765-4321-876543218765",
+                "detail": True,
+            },
+        )
+        mock_supports.assert_called_once_with(self.proxy, '1.74')
+
+    @mock.patch.object(
+        utils, 'supports_microversion', autospec=True, return_value=False
+    )
+    @mock.patch.object(_proxy.Proxy, '_list', autospec=True)
+    def test_bios_settings_detailed_unsupported(
+        self, mock_list, mock_supports
+    ):
+        self.assertRaises(
+            exceptions.NotSupported,
+            self.proxy.bios_settings,
+            "87654321-4321-8765-4321-876543218765",
+            details=True,
+        )
+        mock_supports.assert_called_once_with(self.proxy, '1.74')
+        mock_list.assert_not_called()
+
+    @mock.patch.object(
+        utils, 'supports_microversion', autospec=True, return_value=False
+    )
+    @mock.patch.object(_proxy.Proxy, '_list', autospec=True)
+    def test_bios_settings_fields_unsupported(self, mock_list, mock_supports):
+        self.assertRaises(
+            exceptions.NotSupported,
+            self.proxy.bios_settings,
+            "87654321-4321-8765-4321-876543218765",
+            fields=['name', 'value'],
+        )
+        mock_supports.assert_called_once_with(self.proxy, '1.74')
+        mock_list.assert_not_called()
+
+    def test_get_bios_setting(self):
+        self.verify_get(
+            self.proxy.get_bios_setting,
+            bios.BiosSetting,
+            method_args=[
+                "87654321-4321-8765-4321-876543218765",
+                "ProcVirtualization",
+            ],
+            expected_args=["ProcVirtualization"],
+            expected_kwargs={
+                "node_id": "87654321-4321-8765-4321-876543218765",
+            },
         )
 
 
