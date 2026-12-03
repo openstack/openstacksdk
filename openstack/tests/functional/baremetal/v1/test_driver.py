@@ -25,6 +25,14 @@ class TestBareMetalDriver(base.BaseBaremetalTest):
         drivers = self.system_admin_cloud.baremetal.drivers()
         self.assertIn('fake-hardware', [d.name for d in drivers])
 
+    def test_fake_hardware_properties(self):
+        properties = self.system_admin_cloud.baremetal.get_driver_properties(
+            'fake-hardware'
+        )
+        self.assertIsInstance(properties, dict)
+        for name, description in properties.items():
+            self.assertIsInstance(description, str)
+
     def test_driver_negative_non_existing(self):
         self.assertRaises(
             exceptions.NotFoundException,

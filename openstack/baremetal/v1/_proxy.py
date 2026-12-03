@@ -292,6 +292,41 @@ class Proxy(proxy.Proxy):
         """
         return self._get(_driver.Driver, driver)
 
+    def get_driver_properties(
+        self, driver: str | _driver.Driver
+    ) -> dict[str, str]:
+        """Get the properties a driver accepts in a node's driver_info.
+
+        :param driver: The value can be the name of a driver or a
+            :class:`~openstack.baremetal.v1.driver.Driver` instance.
+        :returns: A dict mapping each property name to its description.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            driver matching the name could be found.
+        """
+        res = self._get_resource(_driver.Driver, driver)
+        return res.get_properties(self)
+
+    def get_driver_raid_logical_disk_properties(
+        self, driver: str | _driver.Driver
+    ) -> dict[str, object]:
+        """Get the RAID logical disk properties supported by a driver.
+
+        These are the properties that can be used in a node's
+        ``target_raid_config``.
+
+        :param driver: The value can be the name of a driver or a
+            :class:`~openstack.baremetal.v1.driver.Driver` instance.
+        :returns: A dict mapping each logical disk property name to its
+            description.
+        :raises: :class:`~openstack.exceptions.NotSupported` if the server
+            does not support API microversion 1.12.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            driver matching the name could be found, or the driver does not
+            support RAID configuration.
+        """
+        res = self._get_resource(_driver.Driver, driver)
+        return res.get_raid_logical_disk_properties(self)
+
     def list_driver_vendor_passthru(
         self, driver: str | _driver.Driver
     ) -> dict[str, object]:

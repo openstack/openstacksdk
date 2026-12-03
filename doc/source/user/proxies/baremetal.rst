@@ -55,7 +55,8 @@ Driver Operations
 ^^^^^^^^^^^^^^^^^
 .. autoclass:: openstack.baremetal.v1._proxy.Proxy
   :noindex:
-  :members: drivers, get_driver
+  :members: drivers, get_driver, get_driver_properties,
+            get_driver_raid_logical_disk_properties
 
 Chassis Operations
 ^^^^^^^^^^^^^^^^^^

@@ -72,6 +72,9 @@ STATE_VERSIONS = {
 }
 """API versions when certain states were introduced."""
 
+RAID_VERSION = '1.12'
+"""API version in which RAID configuration was introduced."""
+
 VIF_VERSION = '1.28'
 """API version in which the VIF operations were introduced."""
 
