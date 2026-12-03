@@ -32,7 +32,10 @@ class Driver(resource.Resource):
     allow_delete = False
     allow_list = True
 
-    _query_mapping = resource.QueryParameters(details='detail')
+    # NOTE: GET /v1/drivers does not support pagination.
+    _query_mapping = resource.QueryParameters(
+        'type', details='detail', include_pagination_defaults=False
+    )
 
     # The BIOS interface fields introduced in 1.40 (Rocky).
     # The firmware interface fields introduced in 1.86.
@@ -46,6 +49,10 @@ class Driver(resource.Resource):
     name = resource.Body('name', alternate_id=True)
     #: A list of links to driver properties.
     properties = resource.Body('properties', type=list)
+    #: The type of the driver, either ``classic`` or ``dynamic``. Classic
+    #: drivers were removed in the Rocky release, so this is always
+    #: ``dynamic`` on supported releases. Added in API microversion 1.30.
+    type = resource.Body('type')
 
     # Hardware interface properties grouped together for convenience,
     # available with detail=True.

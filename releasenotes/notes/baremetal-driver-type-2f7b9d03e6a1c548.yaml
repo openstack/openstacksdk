@@ -1,0 +1,6 @@
+---
+features:
+  - |
+    Bare metal drivers now expose a ``type`` field, and the bare metal
+    ``drivers()`` call accepts a ``type`` filter to only return drivers of
+    that type (``classic`` or ``dynamic``).

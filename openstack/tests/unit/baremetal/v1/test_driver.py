@@ -44,6 +44,7 @@ FAKE: dict[str, Any] = {
             "rel": "bookmark",
         },
     ],
+    "type": "dynamic",
 }
 
 
@@ -61,8 +62,7 @@ class TestDriver(base.TestCase):
         self.assertDictEqual(
             {
                 'details': 'detail',
-                'limit': 'limit',
-                'marker': 'marker',
+                'type': 'type',
             },
             sot._query_mapping._mapping,
         )
@@ -71,6 +71,7 @@ class TestDriver(base.TestCase):
         sot = driver.Driver(**FAKE)
         self.assertEqual(FAKE['name'], sot.id)
         self.assertEqual(FAKE['name'], sot.name)
+        self.assertEqual(FAKE['type'], sot.type)
         self.assertEqual(FAKE['hosts'], sot.hosts)
         self.assertEqual(FAKE['links'], sot.links)
         self.assertEqual(FAKE['properties'], sot.properties)

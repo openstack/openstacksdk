@@ -263,7 +263,11 @@ class Proxy(proxy.Proxy):
         :param details: A boolean indicating whether the detailed
             information for every driver should be returned.
         :param query: Optional query parameters to be sent to limit
-            the resources being returned.
+            the resources being returned. Available parameters include:
+
+            * ``type``: Only return drivers of the specified type, either
+              ``classic`` or ``dynamic``.
+
         :returns: A generator of driver instances.
         """
         # NOTE(dtantsur): details are available starting with API microversion
