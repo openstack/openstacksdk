@@ -28,8 +28,10 @@ class PortGroup(_common.Resource):
     commit_opts = resource.CommitOpts(method='PATCH')
 
     _query_mapping = resource.QueryParameters(
-        'node',
         'address',
+        'conductor_groups',
+        'node',
+        'shard',
         include_sorting_defaults=True,
         fields={'format': 'csv'},
     )

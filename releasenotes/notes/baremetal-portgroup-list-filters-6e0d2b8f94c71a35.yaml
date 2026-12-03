@@ -1,0 +1,11 @@
+---
+features:
+  - |
+    Listing bare metal port groups now supports filtering by ``shard`` and
+    ``conductor_groups``, returning only the port groups whose nodes are in
+    the given shards or conductor groups.
+upgrade:
+  - |
+    Filtering bare metal port groups by ``shard`` requires a bare metal
+    service that supports API microversion 1.106. Older bare metal services
+    reject this filter with an HTTP 406 error.

@@ -66,10 +66,12 @@ class TestPortGroup(base.TestCase):
         self.assertDictEqual(
             {
                 'address': 'address',
+                'conductor_groups': 'conductor_groups',
                 'fields': {'format': 'csv'},
                 'limit': 'limit',
                 'marker': 'marker',
                 'node': 'node',
+                'shard': 'shard',
                 'sort_dir': 'sort_dir',
                 'sort_key': 'sort_key',
             },
