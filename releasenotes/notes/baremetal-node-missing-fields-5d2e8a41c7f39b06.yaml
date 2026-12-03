@@ -1,0 +1,12 @@
+---
+features:
+  - |
+    Bare metal nodes now expose the following fields:
+
+    * ``disable_power_off``: whether the bare metal service is prevented from
+      powering off the node. Can be set when creating or updating a node.
+    * ``network_data``: static network configuration used when building the
+      node's configuration drive. Can be set when creating or updating a node.
+    * ``inspection_started_at`` and ``inspection_finished_at``: when the most
+      recent hardware inspection of the node started and finished.
+    * ``provision_updated_at``: when the node's provision state last changed.

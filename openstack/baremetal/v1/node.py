@@ -133,6 +133,9 @@ class Node(_common.Resource):
     deploy_step = resource.Body("deploy_step")
     #: The description of the node. Added in API microversion 1.51.
     description = resource.Body("description")
+    #: Whether the service is prevented from powering off the node. Added in
+    #: API microversion 1.95.
+    disable_power_off = resource.Body("disable_power_off", type=bool)
     #: The name of the driver.
     driver = resource.Body("driver")
     #: All the metadata required by the driver to manage this node. List of
@@ -160,6 +163,10 @@ class Node(_common.Resource):
     #: The name of the instance associated with this node. Added in API
     #: microversion 1.104.
     instance_name = resource.Body("instance_name")
+    #: Timestamp at which the last inspection of the node finished.
+    inspection_finished_at = resource.Body("inspection_finished_at")
+    #: Timestamp at which the last inspection of the node started.
+    inspection_started_at = resource.Body("inspection_started_at")
     #: Override enabling of automated cleaning. Added in API microversion 1.47.
     is_automated_clean_enabled = resource.Body("automated_clean", type=bool)
     #: Whether console access is enabled on this node.
@@ -190,6 +197,10 @@ class Node(_common.Resource):
     #: Human readable identifier for the node. May be undefined. Certain words
     #: are reserved. Added in API microversion 1.5
     name = resource.Body("name")
+    #: Static network configuration for the node, in the format of
+    #: ``network_data.json``, used when building a configuration drive.
+    #: Added in API microversion 1.66.
+    network_data = resource.Body("network_data", type=dict)
     #: The node which serves as the parent_node for this node.
     #: Added in API version 1.83
     parent_node = resource.Body("parent_node")
@@ -208,6 +219,8 @@ class Node(_common.Resource):
     protected_reason = resource.Body("protected_reason")
     #: The current provisioning state of the node.
     provision_state = resource.Body("provision_state")
+    #: Timestamp at which the provision state of the node was last updated.
+    provision_updated_at = resource.Body("provision_updated_at")
     #: The reason why the node is marked for retirement. Added in API
     #: microversion 1.61.
     retired_reason = resource.Body("retired_reason")

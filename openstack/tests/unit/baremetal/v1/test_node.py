@@ -33,6 +33,7 @@ FAKE: dict[str, Any] = {
     "console_enabled": False,
     "created_at": "2016-08-18T22:28:48.643434+00:00",
     "description": "A node.",
+    "disable_power_off": False,
     "driver": "agent_ipmitool",
     "driver_info": {"ipmi_password": "******", "ipmi_username": "ADMIN"},
     "driver_internal_info": {},
@@ -52,6 +53,7 @@ FAKE: dict[str, Any] = {
     "maintenance": False,
     "maintenance_reason": None,
     "name": "test_node",
+    "network_data": {"links": [], "networks": [], "services": []},
     "network_interface": "flat",
     "owner": "4b7ed919-e4a6-4017-a081-43205c5b0b73",
     "parent_node": None,
@@ -157,6 +159,7 @@ class TestNode(base.TestCase):
         self.assertEqual(FAKE['conductor_group'], sot.conductor_group)
         self.assertEqual(FAKE['created_at'], sot.created_at)
         self.assertEqual(FAKE['description'], sot.description)
+        self.assertEqual(FAKE['disable_power_off'], sot.disable_power_off)
         self.assertEqual(FAKE['driver'], sot.driver)
         self.assertEqual(FAKE['driver_info'], sot.driver_info)
         self.assertEqual(
@@ -165,6 +168,12 @@ class TestNode(base.TestCase):
         self.assertEqual(FAKE['extra'], sot.extra)
         self.assertEqual(FAKE['firmware_interface'], sot.firmware_interface)
         self.assertEqual(FAKE['instance_info'], sot.instance_info)
+        self.assertEqual(
+            FAKE['inspection_finished_at'], sot.inspection_finished_at
+        )
+        self.assertEqual(
+            FAKE['inspection_started_at'], sot.inspection_started_at
+        )
         self.assertEqual(FAKE['instance_name'], sot.instance_name)
         self.assertEqual(FAKE['instance_uuid'], sot.instance_id)
         self.assertEqual(FAKE['console_enabled'], sot.is_console_enabled)
@@ -175,6 +184,7 @@ class TestNode(base.TestCase):
         self.assertEqual(FAKE['maintenance_reason'], sot.maintenance_reason)
         self.assertEqual(FAKE['name'], sot.name)
         self.assertEqual(FAKE['network_interface'], sot.network_interface)
+        self.assertEqual(FAKE['network_data'], sot.network_data)
         self.assertEqual(FAKE['owner'], sot.owner)
         self.assertEqual(FAKE['parent_node'], sot.parent_node)
         self.assertEqual(FAKE['ports'], sot.ports)
@@ -182,6 +192,9 @@ class TestNode(base.TestCase):
         self.assertEqual(FAKE['power_state'], sot.power_state)
         self.assertEqual(FAKE['properties'], sot.properties)
         self.assertEqual(FAKE['provision_state'], sot.provision_state)
+        self.assertEqual(
+            FAKE['provision_updated_at'], sot.provision_updated_at
+        )
         self.assertEqual(FAKE['raid_config'], sot.raid_config)
         self.assertEqual(FAKE['reservation'], sot.reservation)
         self.assertEqual(FAKE['resource_class'], sot.resource_class)
