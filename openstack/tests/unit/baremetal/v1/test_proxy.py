@@ -518,6 +518,15 @@ class TestNode(TestBaremetalProxy):
         mock_list.assert_called_once_with(mock.ANY, self.proxy)
         self.assertEqual('uuid', mock_list.call_args[0][0].id)
 
+    @mock.patch.object(node.Node, 'set_target_raid_config', autospec=True)
+    def test_set_node_target_raid_config(self, mock_set):
+        config = {'logical_disks': [{'size_gb': 100, 'raid_level': '1'}]}
+        self.assertIsNone(
+            self.proxy.set_node_target_raid_config('uuid', config)
+        )
+        mock_set.assert_called_once_with(mock.ANY, self.proxy, config)
+        self.assertEqual('uuid', mock_set.call_args[0][0].id)
+
     @mock.patch.object(node.Node, 'attach_vmedia', autospec=True)
     def test_attach_vmedia_to_node(self, mock_attach):
         self.proxy.attach_vmedia_to_node(

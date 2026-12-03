@@ -10,7 +10,7 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
-from collections.abc import MutableMapping
+from collections.abc import Mapping, MutableMapping
 import enum
 from typing import Any, NamedTuple, Self, cast
 import warnings
@@ -1668,6 +1668,40 @@ class Node(_common.Resource):
         exceptions.raise_from_response(response, error_message=msg)
 
         return cast(list[dict[str, object]], response.json())
+
+    def set_target_raid_config(
+        self,
+        session: adapter.Adapter,
+        target_raid_config: Mapping[str, Any],
+    ) -> None:
+        """Set the target RAID configuration of the node.
+
+        The configuration is applied the next time the node goes through
+        cleaning with the ``create_configuration`` RAID clean step.
+
+        :param session: The session to use for making this request.
+        :param target_raid_config: The desired RAID configuration, normally
+            a dict with a ``logical_disks`` list. Pass an empty dict to
+            clear the target RAID configuration.
+        :returns: ``None``
+        :raises: :exc:`~openstack.exceptions.NotSupported` if the server does
+            not support API microversion 1.12.
+        """
+        session = self._get_session(session)
+        version = self._assert_microversion_for(session, _common.RAID_VERSION)
+        request = self._prepare_request(requires_id=True)
+        request.url = utils.urljoin(request.url, 'states', 'raid')
+
+        response = session.put(
+            request.url,
+            json=dict(target_raid_config),
+            headers=request.headers,
+            microversion=version,
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+        msg = f"Failed to set target RAID configuration for node {self.id}"
+        exceptions.raise_from_response(response, error_message=msg)
 
     def patch(
         self,
