@@ -1,0 +1,15 @@
+---
+features:
+  - |
+    Bare metal port groups now expose the following fields:
+
+    * ``physical_network``: the physical network the port group's ports are
+      connected to. Can be set when creating or updating a port group.
+    * ``category``: informational text used for trait based scheduling. Can
+      be set when creating or updating a port group.
+    * ``is_dynamic_portgroup``: whether the port group was created
+      automatically by the bare metal service's trait based networking. This
+      field is read-only.
+
+    Using these fields requires a bare metal service that supports API
+    microversion 1.102, 1.103 and 1.111 respectively.

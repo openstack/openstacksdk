@@ -18,7 +18,9 @@ from openstack.tests.unit import base
 
 FAKE: dict[str, Any] = {
     "address": "11:11:11:11:11:11",
+    "category": "storage",
     "created_at": "2016-08-18T22:28:48.165105+00:00",
+    "dynamic_portgroup": False,
     "extra": {},
     "internal_info": {},
     "links": [
@@ -31,6 +33,7 @@ FAKE: dict[str, Any] = {
     "mode": "active-backup",
     "name": "test_portgroup",
     "node_uuid": "6d85703a-565d-469a-96ce-30b6de53079d",
+    "physical_network": "physnet1",
     "ports": [
         {
             "href": "http://127.0.0.1:6385/v1/portgroups/<PG_ID>/ports",
@@ -77,13 +80,16 @@ class TestPortGroup(base.TestCase):
         sot = port_group.PortGroup(**FAKE)
         self.assertEqual(FAKE['uuid'], sot.id)
         self.assertEqual(FAKE['address'], sot.address)
+        self.assertEqual(FAKE['category'], sot.category)
         self.assertEqual(FAKE['created_at'], sot.created_at)
+        self.assertEqual(FAKE['dynamic_portgroup'], sot.is_dynamic_portgroup)
         self.assertEqual(FAKE['extra'], sot.extra)
         self.assertEqual(FAKE['internal_info'], sot.internal_info)
         self.assertEqual(FAKE['links'], sot.links)
         self.assertEqual(FAKE['mode'], sot.mode)
         self.assertEqual(FAKE['name'], sot.name)
         self.assertEqual(FAKE['node_uuid'], sot.node_id)
+        self.assertEqual(FAKE['physical_network'], sot.physical_network)
         self.assertEqual(FAKE['ports'], sot.ports)
         self.assertEqual(FAKE['properties'], sot.properties)
         self.assertEqual(
