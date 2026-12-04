@@ -1,0 +1,8 @@
+---
+fixes:
+  - |
+    Fix ``image.update_image()`` when given an Image resource and a custom
+    property to change. The PATCH request now preserves other existing image
+    properties instead of attempting to remove them, avoiding Glance conflicts
+    for properties that cannot be deleted.
+    [`bug 2069089 <https://bugs.launchpad.net/openstacksdk/+bug/2069089>`_]

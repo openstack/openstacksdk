@@ -13,7 +13,7 @@
 import io
 import os.path
 import tempfile
-from typing import Any
+from typing import Any, cast
 from unittest import mock
 
 import requests
@@ -55,6 +55,41 @@ class TestImageAccept(base.TestCase):
     def setUp(self):
         super().setUp()
         self.use_glance()
+
+    def test_update_image_preserves_unrelated_properties(self):
+        image = _image.Image.existing(
+            id='image-id',
+            cssortid='10',
+            cslabel='Ubuntu',
+            stores=['rbd'],
+        )
+        self.register_uris(
+            [
+                dict(
+                    method='PATCH',
+                    uri='https://image.example.com/v2/images/image-id',
+                    json={
+                        'id': 'image-id',
+                        'cssortid': '11',
+                        'cslabel': 'Ubuntu',
+                        'stores': ['rbd'],
+                    },
+                    validate=dict(
+                        json=[
+                            {
+                                'op': 'replace',
+                                'path': '/cssortid',
+                                'value': '11',
+                            }
+                        ]
+                    ),
+                )
+            ]
+        )
+
+        cast(_proxy.Proxy, self.cloud.image).update_image(image, cssortid='11')
+
+        self.assert_calls()
 
     def test_fetch_json_error(self):
         self.register_uris(

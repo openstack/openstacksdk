@@ -816,7 +816,24 @@ class Resource(dict[str, Any]):
         been created.
         """
         self.microversion = attrs.pop('microversion', None)
+        explicit_properties = 'properties' in attrs
         body, header, uri, computed = self._collect_attrs(attrs)
+
+        if (
+            self.allow_patch
+            and self._store_unknown_attrs_as_properties
+            and not explicit_properties
+        ):
+            # Unknown attributes update individual properties, not the set.
+            current_properties = self._body.attributes.get('properties')
+            updated_properties = body.get('properties')
+            if isinstance(current_properties, dict) and isinstance(
+                updated_properties, dict
+            ):
+                body['properties'] = {
+                    **current_properties,
+                    **updated_properties,
+                }
 
         self._body.update(body)
         self._header.update(header)
