@@ -908,6 +908,20 @@ class TestNodeVmedia(base.TestCase):
             retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
         )
 
+    def test_detach_vmedia_device_types(self):
+        self.assertIsNone(
+            self.node.detach_vmedia(
+                self.session, device_types=['cdrom', 'floppy']
+            )
+        )
+        self.session.delete.assert_called_once_with(
+            f'nodes/{self.node.id}/vmedia',
+            headers=mock.ANY,
+            microversion='1.89',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+            params={'device_types': 'cdrom,floppy'},
+        )
+
     def test_detach_vmedia_missing(self):
         self.session.delete.return_value.status_code = 400
         self.assertIsNone(self.node.detach_vmedia(self.session))

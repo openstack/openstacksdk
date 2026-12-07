@@ -963,7 +963,9 @@ class Node(_common.Resource):
         }
 
         if device_types:
-            delete_kwargs['json'] = {
+            # NOTE: ironic only reads device_types from the query string, a
+            # request body on DELETE is silently ignored.
+            delete_kwargs['params'] = {
                 'device_types': _common.comma_separated_list(device_types)
             }
 

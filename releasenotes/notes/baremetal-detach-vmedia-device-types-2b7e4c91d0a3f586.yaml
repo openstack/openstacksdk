@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    Fixes the ``detach_vmedia_from_node()`` bare metal call ignoring
+    ``device_types`` and detaching all virtual media devices from the node.
+    The device types are now sent as a query parameter, which is where the
+    bare metal service expects them.
