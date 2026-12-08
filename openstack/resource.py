@@ -2653,7 +2653,7 @@ class Resource(dict[str, Any]):
         ):
             params['name'] = name_or_id
 
-        data = cls.list(session, **params)
+        data = cls.list(session, microversion=microversion, **params)
 
         result = cls._get_one_match(name_or_id, data)
         if result is not None:

@@ -3587,12 +3587,26 @@ class TestResourceFind(base.TestCase):
             mock_existing.assert_called_once_with(
                 id='name', connection=mock.ANY
             )
-            mock_list.assert_called_once_with(mock.ANY)
+            mock_list.assert_called_once_with(mock.ANY, microversion=None)
 
     def test_find_result_name_in_query_parameters(self):
         self.assertEqual(
             self.result,
             self.one_result_with_qparams.find(self.cloud.compute, "name"),
+        )
+
+    def test_find_list_explicit_microversion(self):
+        with mock.patch.object(
+            self.one_result, 'list', return_value=[]
+        ) as listing:
+            self.assertEqual(
+                self.result,
+                self.one_result.find(
+                    self.cloud.compute, 'name', microversion='2.42'
+                ),
+            )
+        listing.assert_called_once_with(
+            self.cloud.compute, microversion='2.42'
         )
 
     def test_match_empty_results(self):
@@ -3656,7 +3670,7 @@ class TestResourceFind(base.TestCase):
         with mock.patch.object(self.Base, "list") as list_mock:
             self.Base.find(self.cloud.compute, "name")
 
-            list_mock.assert_called_with(self.cloud.compute)
+            list_mock.assert_called_with(self.cloud.compute, microversion=None)
 
     def test_list_base_path(self):
         with mock.patch.object(self.Base, "list") as list_mock:
@@ -3665,7 +3679,7 @@ class TestResourceFind(base.TestCase):
             )
 
             list_mock.assert_called_with(
-                self.cloud.compute, base_path='/dummy/list'
+                self.cloud.compute, microversion=None, base_path='/dummy/list'
             )
 
 
