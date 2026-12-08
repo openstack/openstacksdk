@@ -22,6 +22,9 @@
         - openstacksdk-functional-devstack-cyborg
         - openstacksdk-functional-devstack-masakari
         - openstacksdk-functional-devstack-ironic
+        # NOTE(TheJulia) The Ironic job installs from the tip state of
+        # openstacksdk to allow any breaking issues to be identified.
+        - ironic-tempest-bios-ipmi-autodetect-tips
         - osc-functional-devstack-tips:
             voting: false
         - ansible-collections-openstack-functional-devstack:
@@ -35,3 +38,4 @@
         - openstacksdk-functional-devstack
         - openstacksdk-functional-devstack-networking
         - openstacksdk-functional-devstack-ironic
+        - ironic-tempest-bios-ipmi-autodetect-tips
