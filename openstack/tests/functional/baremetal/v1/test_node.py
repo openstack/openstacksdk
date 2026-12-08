@@ -595,6 +595,22 @@ class TestBareMetalNodeTargetRaidConfig(base.BaseBaremetalTest):
         self.assertEqual({}, node.target_raid_config)
 
 
+class TestBareMetalNodeChildren(base.BaseBaremetalTest):
+    min_microversion = '1.83'
+
+    def test_node_children(self):
+        parent = self.create_node()
+        child = self.create_node(parent_node=parent.id)
+        # A node without children returns an empty list
+        self.assertEqual(
+            [], self.operator_cloud.baremetal.node_children(child)
+        )
+        self.assertEqual(
+            [child.id],
+            self.operator_cloud.baremetal.node_children(parent),
+        )
+
+
 class TestBareMetalNodeInstanceName(base.BaseBaremetalTest):
     min_microversion = '1.104'
 

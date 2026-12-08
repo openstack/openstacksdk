@@ -1109,6 +1109,24 @@ class Proxy(proxy.Proxy):
         res = self._get_resource(_node.Node, node)
         return res.fetch_states(self)
 
+    def node_children(self, node: str | _node.Node) -> list[str]:
+        """List the IDs of a node's child nodes.
+
+        To get the child nodes themselves, use :meth:`nodes` with the
+        ``parent_node`` query parameter instead.
+
+        :param node: The value can be the name or ID of a node or a
+            :class:`~openstack.baremetal.v1.node.Node` instance.
+        :returns: A list of the UUIDs of nodes whose ``parent_node`` is the
+            given node.
+        :raises: :class:`~openstack.exceptions.NotSupported` if the server
+            does not support API microversion 1.83.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            node matching the name or ID could be found.
+        """
+        res = self._get_resource(_node.Node, node)
+        return res.children(self)
+
     # ====== BIOS Settings ======
 
     def bios_settings(

@@ -534,6 +534,13 @@ class TestNode(TestBaremetalProxy):
         mock_get.assert_called_once_with(mock.ANY, self.proxy)
         self.assertEqual('uuid', mock_get.call_args[0][0].id)
 
+    @mock.patch.object(node.Node, 'children', autospec=True)
+    def test_node_children(self, mock_list):
+        result = self.proxy.node_children('uuid')
+        self.assertIs(result, mock_list.return_value)
+        mock_list.assert_called_once_with(mock.ANY, self.proxy)
+        self.assertEqual('uuid', mock_list.call_args[0][0].id)
+
     @mock.patch.object(node.Node, 'attach_vmedia', autospec=True)
     def test_attach_vmedia_to_node(self, mock_attach):
         self.proxy.attach_vmedia_to_node(

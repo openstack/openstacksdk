@@ -1,0 +1,6 @@
+---
+features:
+  - |
+    Adds the ``node_children()`` bare metal call, which returns the IDs
+    of the nodes whose parent is the given node. This requires a bare metal
+    service that supports API microversion 1.83.

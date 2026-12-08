@@ -25,7 +25,8 @@ Node Operations
             wait_for_node_reservation, validate_node, set_node_maintenance,
             unset_node_maintenance, delete_node, list_node_vendor_passthru,
             get_node_console, enable_node_console, disable_node_console,
-            set_node_target_raid_config, fetch_node_states
+            set_node_target_raid_config, fetch_node_states,
+            node_children
 
 Node BIOS Operations
 ^^^^^^^^^^^^^^^^^^^^

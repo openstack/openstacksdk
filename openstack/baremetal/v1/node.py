@@ -1739,6 +1739,33 @@ class Node(_common.Resource):
         self._clean_body(states)
         return self
 
+    def children(self, session: adapter.Adapter) -> list[str]:
+        """List the IDs of the node's child nodes.
+
+        :param session: The session to use for making this request.
+        :returns: A list of the UUIDs of nodes whose ``parent_node`` is this
+            node.
+        :raises: :exc:`~openstack.exceptions.NotSupported` if the server does
+            not support API microversion 1.83.
+        """
+        session = self._get_session(session)
+        version = self._assert_microversion_for(
+            session, _common.PARENT_CHILD_VERSION
+        )
+        request = self._prepare_request(requires_id=True)
+        request.url = utils.urljoin(request.url, 'children')
+
+        response = session.get(
+            request.url,
+            headers=request.headers,
+            microversion=version,
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+        msg = f"Failed to list children of node {self.id}"
+        exceptions.raise_from_response(response, error_message=msg)
+        return cast(list[str], response.json()['children'])
+
     def patch(
         self,
         session: adapter.Adapter,
