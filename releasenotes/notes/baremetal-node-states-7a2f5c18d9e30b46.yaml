@@ -1,0 +1,6 @@
+---
+features:
+  - |
+    Adds the ``fetch_node_states()`` bare metal call, which refreshes a
+    node's current and target power, provision, RAID and boot states without
+    fetching the whole node.

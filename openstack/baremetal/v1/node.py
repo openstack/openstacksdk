@@ -1703,6 +1703,42 @@ class Node(_common.Resource):
         msg = f"Failed to set target RAID configuration for node {self.id}"
         exceptions.raise_from_response(response, error_message=msg)
 
+    def fetch_states(self, session: adapter.Adapter) -> Self:
+        """Fetch the node's current and target states.
+
+        This is a lighter-weight alternative to fetching the whole node when
+        only its states are needed. Only the state fields are updated on this
+        instance: ``is_console_enabled``, ``last_error``, ``power_state``,
+        ``provision_state``, ``provision_updated_at``, ``target_power_state``
+        and ``target_provision_state``, plus ``raid_config`` and
+        ``target_raid_config`` from API microversion 1.12 and ``boot_mode``
+        and ``is_secure_boot`` from 1.75.
+
+        :param session: The session to use for making this request.
+        :returns: The updated node.
+        """
+        session = self._get_session(session)
+        version = self._get_microversion(session)
+        request = self._prepare_request(requires_id=True)
+        request.url = utils.urljoin(request.url, 'states')
+
+        response = session.get(
+            request.url,
+            headers=request.headers,
+            microversion=version,
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+        msg = f"Failed to get states for node {self.id}"
+        exceptions.raise_from_response(response, error_message=msg)
+
+        # Unlike _translate_response(), only mark the returned state fields
+        # as clean so that pending changes to other fields are kept.
+        states = self._consume_body_attrs(response.json())
+        self._body.attributes.update(states)
+        self._clean_body(states)
+        return self
+
     def patch(
         self,
         session: adapter.Adapter,

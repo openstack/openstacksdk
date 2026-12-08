@@ -564,6 +564,16 @@ class TestBareMetalNodeListFirmware(base.BaseBaremetalTest):
         self.assertEqual({'firmware': []}, result)
 
 
+class TestBareMetalNodeStates(base.BaseBaremetalTest):
+    def test_node_states(self):
+        node = self.create_node()
+        result = self.operator_cloud.baremetal.fetch_node_states(node.id)
+        self.assertEqual(node.id, result.id)
+        self.assertEqual(node.provision_state, result.provision_state)
+        self.assertEqual(node.power_state, result.power_state)
+        self.assertEqual(node.last_error, result.last_error)
+
+
 class TestBareMetalNodeTargetRaidConfig(base.BaseBaremetalTest):
     # 1.31 is needed to select the fake RAID interface on create
     min_microversion = '1.31'
