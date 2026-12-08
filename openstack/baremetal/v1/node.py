@@ -514,14 +514,8 @@ class Node(_common.Resource):
         if deploy_steps:
             microversion = _common.DEPLOY_STEPS_VERSION
 
-        microversion = self._assert_microversion_for(session, microversion)
-
         body: dict[str, object] = {'target': target}
         if runbook:
-            microversion = self._assert_microversion_for(
-                session, _common.RUNBOOKS_VERSION
-            )
-
             if clean_steps is not None:
                 raise ValueError(
                     'Please provide either clean steps or a '
@@ -540,7 +534,10 @@ class Node(_common.Resource):
                 )
                 raise ValueError(msg)
 
+            microversion = _common.RUNBOOKS_VERSION
             body['runbook'] = runbook
+
+        microversion = self._assert_microversion_for(session, microversion)
 
         if config_drive:
             if target not in ('active', 'rebuild'):

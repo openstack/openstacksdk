@@ -545,6 +545,44 @@ class TestNodeSetProvisionState(base.TestCase):
         )
 
 
+class TestNodeSetProvisionStateMicroversion(base.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.node = node.Node(**FAKE)
+        # Runbooks require API 1.92.
+        self.session = mock.Mock(
+            spec=adapter.Adapter, default_microversion='1.80'
+        )
+
+    def test_runbook_invalid_args_checked_before_microversion(self):
+        # Invalid argument combinations are reported as such even when the
+        # server does not support runbooks.
+        for kwargs in (
+            {'target': 'clean', 'clean_steps': []},
+            {'target': 'service', 'service_steps': []},
+            {'target': 'deploy'},
+        ):
+            with self.subTest(**kwargs):
+                self.assertRaises(
+                    ValueError,
+                    self.node.set_provision_state,
+                    self.session,
+                    runbook='CUSTOM_RUNBOOK',
+                    **kwargs,
+                )
+        self.session.put.assert_not_called()
+
+    def test_runbook_unsupported(self):
+        self.assertRaises(
+            exceptions.NotSupported,
+            self.node.set_provision_state,
+            self.session,
+            'clean',
+            runbook='CUSTOM_RUNBOOK',
+        )
+        self.session.put.assert_not_called()
+
+
 @mock.patch.object(node.Node, '_translate_response', mock.Mock())
 @mock.patch.object(node.Node, '_get_session', lambda self, x: x)
 @mock.patch.object(node.Node, 'set_provision_state', autospec=True)
