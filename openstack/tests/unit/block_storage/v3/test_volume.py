@@ -697,6 +697,7 @@ class TestVolume(base.TestCase):
         return_value=True,
     )
     def test_manage(self, mock_mv):
+        self.sess.default_microversion = '3.50'
         resp = mock.Mock()
         resp.body = {'volume': copy.deepcopy(VOLUME)}
         resp.json = mock.Mock(return_value=resp.body)
@@ -720,9 +721,7 @@ class TestVolume(base.TestCase):
                 'bootable': False,
             }
         }
-        self.sess.post.assert_called_with(
-            url, json=body, microversion=sot._max_microversion
-        )
+        self.sess.post.assert_called_with(url, json=body, microversion='3.50')
 
     @mock.patch(
         'openstack.utils.supports_microversion',
@@ -730,6 +729,7 @@ class TestVolume(base.TestCase):
         return_value=False,
     )
     def test_manage_pre_38(self, mock_mv):
+        self.sess.default_microversion = '3.7'
         resp = mock.Mock()
         resp.body = {'volume': copy.deepcopy(VOLUME)}
         resp.json = mock.Mock(return_value=resp.body)
@@ -753,9 +753,7 @@ class TestVolume(base.TestCase):
                 'bootable': False,
             }
         }
-        self.sess.post.assert_called_with(
-            url, json=body, microversion=sot._max_microversion
-        )
+        self.sess.post.assert_called_with(url, json=body, microversion='3.7')
 
     def test_set_microversion(self):
         sot = volume.Volume(**VOLUME)

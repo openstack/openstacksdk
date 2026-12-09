@@ -152,7 +152,9 @@ class Snapshot(resource.Resource, metadata.MetadataMixin):
                 'metadata': metadata,
             }
         }
-        resp = session.post(url, json=body, microversion=cls._max_microversion)
+        resp = session.post(
+            url, json=body, microversion=cls._get_microversion(session)
+        )
         exceptions.raise_from_response(resp)
         snapshot = cls()
         snapshot._translate_response(resp)

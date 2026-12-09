@@ -302,7 +302,9 @@ class Volume(resource.Resource, metadata.MetadataMixin):
         }
         if cluster is not None:
             body['volume']['cluster'] = cluster
-        resp = session.post(url, json=body, microversion=cls._max_microversion)
+        resp = session.post(
+            url, json=body, microversion=cls._get_microversion(session)
+        )
         exceptions.raise_from_response(resp)
         volume = cls()
         volume._translate_response(resp)
