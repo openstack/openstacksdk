@@ -10230,6 +10230,7 @@ class Proxy(proxy.Proxy):
                     resource_evaluation_fn=fip_cleanup_evaluation,  # type: ignore[arg-type]
                 )
 
+        subnets_to_delete: set[str] = set()
         if not (
             self.should_skip_resource_cleanup("network", skip_resources)
             or self.should_skip_resource_cleanup("router", skip_resources)
@@ -10340,7 +10341,7 @@ class Proxy(proxy.Proxy):
                 for sub_obj in self.subnets(
                     project_id=project_id, network_id=net.id
                 ):
-                    self._service_cleanup_del_res(
+                    if self._service_cleanup_del_res(
                         self.delete_subnet,
                         sub_obj,
                         dry_run=dry_run,
@@ -10348,7 +10349,8 @@ class Proxy(proxy.Proxy):
                         identified_resources=identified_resources,
                         filters=None,
                         resource_evaluation_fn=None,
-                    )
+                    ):
+                        subnets_to_delete.add(sub_obj.id)
 
                 # And now the network itself (we are here definitely only if we
                 # need that)
@@ -10367,6 +10369,36 @@ class Proxy(proxy.Proxy):
                 "as those resources require all of them to be cleaned up"
                 "together, but at least one should be kept"
             )
+
+        if not self.should_skip_resource_cleanup(
+            "subnet_pool", skip_resources
+        ):
+            # Subnet pools can only be removed after their subnets. Shared and
+            # default pools may still be used by other projects.
+            for pool in self.subnet_pools(project_id=project_id):
+                if (
+                    pool.project_id != project_id
+                    or pool.is_shared
+                    or pool.is_default
+                ):
+                    continue
+                # A network kept by ports, filters, or skip_resources also
+                # keeps its subnets. Do not report or attempt pool deletion
+                # while any of those subnets remain.
+                if any(
+                    subnet.id not in subnets_to_delete
+                    for subnet in self.subnets(subnet_pool_id=pool.id)
+                ):
+                    continue
+                self._service_cleanup_del_res(
+                    self.delete_subnet_pool,
+                    pool,
+                    dry_run=dry_run,
+                    client_status_queue=client_status_queue,
+                    identified_resources=identified_resources,
+                    filters=filters,
+                    resource_evaluation_fn=resource_evaluation_fn,
+                )
 
         if not self.should_skip_resource_cleanup("router", skip_resources):
             # It might happen, that we have routers not attached to anything
