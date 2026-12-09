@@ -10130,6 +10130,109 @@ class Proxy(proxy.Proxy):
     def _get_cleanup_dependencies(self) -> dict[str, CleanupDependency]:
         return {'network': {'before': ['identity'], 'after': []}}
 
+    def _service_cleanup_trunk(
+        self,
+        port: _port.Port,
+        dry_run: bool = True,
+        client_status_queue: queue.Queue[resource.Resource] | None = None,
+        identified_resources: dict[str, resource.Resource] | None = None,
+        filters: dict[str, Any] | None = None,
+        resource_evaluation_fn: Callable[..., bool] | None = None,
+        skip_resources: Sequence[str] | None = None,
+    ) -> bool:
+        """Clean up the trunk of a parent port, including its subports
+
+        A port that is the parent of a trunk cannot be deleted, and neither
+        can any of the trunk's subports, until they are detached from the
+        trunk. So detach and delete the subports first, then the trunk.
+
+        Nova may delete the parent port as part of server deletion. Keep
+        the trunk intact if any of its networks must be preserved.
+
+        :returns: ``True`` if the trunk is gone, or would be in a dry run,
+            so that the parent port can be deleted. ``False`` if the trunk
+            was kept or could not be deleted.
+        """
+        if any(
+            self.should_skip_resource_cleanup(name, skip_resources)
+            for name in ('network', 'router', 'port', 'subnet', 'trunk')
+        ):
+            return False
+
+        trunk_id = port.trunk_details['trunk_id']
+        try:
+            trunk = self.get_trunk(trunk_id)
+        except exceptions.NotFoundException:
+            return True
+
+        subport_ids = [sp['port_id'] for sp in trunk.sub_ports or []]
+        subports = []
+        for subport_id in subport_ids:
+            subport = self.find_port(subport_id, ignore_missing=True)
+            if subport is not None:
+                subports.append(subport)
+
+        # A trunk can span multiple networks. Check all of them before
+        # detaching anything, including when called from compute cleanup.
+        if filters is not None or resource_evaluation_fn is not None:
+            network_ids = {p.network_id for p in [port, *subports]}
+            for network_id in network_ids:
+                network = self.get_network(network_id)
+                if not self._service_cleanup_del_res(
+                    self.delete_network,
+                    network,
+                    dry_run=True,
+                    filters=filters,
+                    resource_evaluation_fn=resource_evaluation_fn,
+                ):
+                    return False
+
+        if subport_ids and not dry_run:
+            try:
+                self.delete_trunk_subports(
+                    trunk,
+                    [{'port_id': port_id} for port_id in subport_ids],
+                )
+            except exceptions.SDKException:
+                # The subports are still attached, so they cannot be
+                # deleted. Deleting the trunk below releases them.
+                self.log.error(
+                    'Cannot remove subports %s from trunk %s',
+                    subport_ids,
+                    trunk,
+                )
+                subports = []
+
+        for subport in subports:
+            self._service_cleanup_del_res(
+                self.delete_port,
+                subport,
+                dry_run=dry_run,
+                client_status_queue=client_status_queue,
+                identified_resources=identified_resources,
+                filters=None,
+                resource_evaluation_fn=None,
+            )
+
+        trunk_deleted = False
+
+        def delete_trunk(trunk: _trunk.Trunk) -> None:
+            nonlocal trunk_deleted
+            self.delete_trunk(trunk)
+            trunk_deleted = True
+
+        # Failures are logged rather than raised, so track success here
+        self._service_cleanup_del_res(
+            delete_trunk,
+            trunk,
+            dry_run=dry_run,
+            client_status_queue=client_status_queue,
+            identified_resources=identified_resources,
+            filters=None,
+            resource_evaluation_fn=None,
+        )
+        return dry_run or trunk_deleted
+
     def _service_cleanup(
         self,
         dry_run: bool = True,
@@ -10236,6 +10339,7 @@ class Proxy(proxy.Proxy):
             or self.should_skip_resource_cleanup("router", skip_resources)
             or self.should_skip_resource_cleanup("port", skip_resources)
             or self.should_skip_resource_cleanup("subnet", skip_resources)
+            or self.should_skip_resource_cleanup("trunk", skip_resources)
         ):
             # Networks are crazy, try to delete router+net+subnet
             # if there are no "other" ports allocated on the net
@@ -10327,6 +10431,21 @@ class Proxy(proxy.Proxy):
                     project_id=project_id, network_id=net.id
                 ):
                     if port.device_owner is None or port.device_owner == '':
+                        # A trunk parent port cannot be deleted while the
+                        # trunk exists
+                        if (
+                            port.trunk_details
+                            and not self._service_cleanup_trunk(
+                                port,
+                                dry_run=dry_run,
+                                client_status_queue=client_status_queue,
+                                identified_resources=identified_resources,
+                                filters=filters,
+                                resource_evaluation_fn=resource_evaluation_fn,
+                                skip_resources=skip_resources,
+                            )
+                        ):
+                            continue
                         self._service_cleanup_del_res(
                             self.delete_port,
                             port,

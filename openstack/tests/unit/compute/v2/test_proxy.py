@@ -12,7 +12,9 @@
 
 import contextlib
 import datetime
+import ddt
 import fixtures
+import queue
 from typing import Any
 from unittest import mock
 import uuid
@@ -44,7 +46,9 @@ from openstack.compute.v2 import service
 from openstack.compute.v2 import usage
 from openstack.compute.v2 import volume_attachment
 from openstack.identity.v3 import project
+from openstack.network.v2 import port
 from openstack import proxy as proxy_base
+from openstack import resource
 from openstack.shared_file_system.v2 import share
 from openstack.tests.unit import base
 from openstack.tests.unit import test_proxy_base
@@ -2031,3 +2035,264 @@ class TestServerShare(TestComputeProxy):
             method_kwargs={'server': 'server_id'},
             expected_kwargs={'server_id': 'server_id'},
         )
+
+
+class TestServiceCleanup(TestComputeProxy):
+    def _server(self):
+        return server.Server(id='server-id')
+
+    def _trunk_port(self):
+        return port.Port(
+            id='parent-port',
+            trunk_details={'trunk_id': 'trunk-id', 'sub_ports': []},
+        )
+
+    @mock.patch.object(_proxy.Proxy, 'wait_for_delete')
+    @mock.patch.object(_proxy.Proxy, 'server_groups', return_value=[])
+    @mock.patch.object(_proxy.Proxy, 'delete_server')
+    @mock.patch.object(_proxy.Proxy, 'servers')
+    def test_service_cleanup_trunk_before_server(
+        self, mock_servers, mock_delete_server, _groups, _wait
+    ):
+        server_obj = self._server()
+        mock_servers.return_value = [server_obj]
+        network = mock.Mock()
+        network.ports.return_value = [
+            port.Port(id='plain-port'),
+            self._trunk_port(),
+        ]
+        calls = mock.Mock()
+        calls.attach_mock(network._service_cleanup_trunk, 'trunk')
+        calls.attach_mock(mock_delete_server, 'server')
+
+        with mock.patch.object(
+            _proxy.Proxy, '_connection', create=True
+        ) as conn:
+            conn.network = network
+            self.proxy._service_cleanup(dry_run=False)
+
+        network.ports.assert_any_call(device_id='server-id')
+        self.assertEqual(['trunk', 'server'], [c[0] for c in calls.mock_calls])
+        self.assertEqual(
+            'parent-port', network._service_cleanup_trunk.call_args.args[0].id
+        )
+        mock_delete_server.assert_called_once_with(server_obj)
+
+    @mock.patch.object(_proxy.Proxy, 'wait_for_delete')
+    @mock.patch.object(_proxy.Proxy, 'server_groups', return_value=[])
+    @mock.patch.object(_proxy.Proxy, 'delete_server')
+    @mock.patch.object(_proxy.Proxy, 'servers')
+    def test_service_cleanup_trunk_kept_keeps_server(
+        self, mock_servers, mock_delete_server, _groups, mock_wait
+    ):
+        mock_servers.return_value = [self._server()]
+        network = mock.Mock()
+        network.ports.return_value = [self._trunk_port()]
+        network._service_cleanup_trunk.return_value = False
+
+        with mock.patch.object(
+            _proxy.Proxy, '_connection', create=True
+        ) as conn:
+            conn.network = network
+            self.proxy._service_cleanup(dry_run=False)
+
+        network._service_cleanup_trunk.assert_called_once()
+        mock_delete_server.assert_not_called()
+        mock_wait.assert_not_called()
+
+    @mock.patch.object(_proxy.Proxy, 'server_groups', return_value=[])
+    @mock.patch.object(_proxy.Proxy, 'delete_server')
+    @mock.patch.object(_proxy.Proxy, 'servers')
+    def test_service_cleanup_dry_run_keeps_trunk(
+        self, mock_servers, mock_delete_server, _groups
+    ):
+        mock_servers.return_value = [self._server()]
+        network = mock.Mock()
+        network.ports.return_value = [self._trunk_port()]
+
+        with mock.patch.object(
+            _proxy.Proxy, '_connection', create=True
+        ) as conn:
+            conn.network = network
+            self.proxy._service_cleanup(dry_run=True)
+
+        network._service_cleanup_trunk.assert_called_once_with(
+            network.ports.return_value[0],
+            dry_run=True,
+            client_status_queue=None,
+            identified_resources={'server-id': mock_servers.return_value[0]},
+            filters=None,
+            resource_evaluation_fn=None,
+            skip_resources=None,
+        )
+        mock_delete_server.assert_not_called()
+
+
+@ddt.ddt
+class TestServiceCleanupTrunks(base.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.register_uris([self.get_nova_discovery_mock_dict()])
+        self.parent = {
+            'id': 'parent-port',
+            'network_id': 'parent-network',
+            'device_id': 'server-id',
+            'device_owner': 'compute:nova',
+            'trunk_details': {'trunk_id': 'trunk-id'},
+        }
+        self.subport = {
+            'id': 'sub-port',
+            'network_id': 'sub-network',
+        }
+        self.trunk = {
+            'id': 'trunk-id',
+            'port_id': 'parent-port',
+            'sub_ports': [{'port_id': 'sub-port'}],
+        }
+        self.adapter.register_uri(
+            'GET', self._url('ports'), json={'ports': [self.parent]}
+        )
+        self.adapter.register_uri(
+            'GET', self._url('ports/sub-port'), json={'port': self.subport}
+        )
+        self.adapter.register_uri(
+            'GET', self._url('trunks/trunk-id'), json={'trunk': self.trunk}
+        )
+        for network_id in ('parent-network', 'sub-network'):
+            self.adapter.register_uri(
+                'GET',
+                self._url(f'networks/{network_id}'),
+                json={
+                    'network': {
+                        'id': network_id,
+                        'created_at': '2020-01-01T00:00:00Z',
+                    }
+                },
+            )
+        self.adapter.register_uri(
+            'PUT',
+            self._url('trunks/trunk-id/remove_subports'),
+            json={'trunk': {**self.trunk, 'sub_ports': []}},
+        )
+        for path in ('ports/sub-port', 'trunks/trunk-id'):
+            self.adapter.register_uri(
+                'DELETE', self._url(path), status_code=204
+            )
+
+    def _url(self, path):
+        return self.get_mock_url('network', append=['v2.0', path])
+
+    def _cleanup(self, server_deleted=None, **kwargs):
+        if server_deleted is None:
+            server_deleted = not kwargs['dry_run']
+        status_queue: queue.Queue[resource.Resource] = queue.Queue()
+        with (
+            mock.patch.object(
+                self.cloud.compute,
+                'servers',
+                return_value=[
+                    server.Server(
+                        id='server-id', created_at='2020-01-01T00:00:00Z'
+                    )
+                ],
+            ),
+            mock.patch.object(
+                self.cloud.compute, 'server_groups', return_value=[]
+            ),
+            mock.patch.object(self.cloud.compute, 'wait_for_delete'),
+            mock.patch.object(self.cloud.compute, 'delete_server') as delete,
+        ):
+            self.cloud.compute._service_cleanup(
+                client_status_queue=status_queue, **kwargs
+            )
+            self.assertEqual(server_deleted, delete.called)
+        return {obj.id for obj in status_queue.queue}
+
+    def _mutations(self):
+        return [
+            (request.method, request.path_url)
+            for request in self.adapter.request_history
+            if request.method in ('PUT', 'DELETE')
+        ]
+
+    @ddt.data(True, False)
+    def test_preview_matches_deletions(self, dry_run):
+        identified = self._cleanup(dry_run=dry_run)
+
+        self.assertEqual({'server-id', 'trunk-id', 'sub-port'}, identified)
+        self.assertEqual(
+            []
+            if dry_run
+            else [
+                ('PUT', '/v2.0/trunks/trunk-id/remove_subports'),
+                ('DELETE', '/v2.0/ports/sub-port'),
+                ('DELETE', '/v2.0/trunks/trunk-id'),
+            ],
+            self._mutations(),
+        )
+
+    @ddt.data('network', 'router', 'port', 'subnet', 'trunk')
+    def test_preserve_excluded_resources(self, resource_name):
+        identified = self._cleanup(
+            server_deleted=False,
+            dry_run=False,
+            skip_resources=[f'network.{resource_name}'],
+        )
+
+        self.assertEqual({'server-id'}, identified)
+        self.assertEqual([], self._mutations())
+
+    @ddt.data('parent-network', 'sub-network')
+    def test_preserve_network_excluded_by_filters(self, network_id):
+        self.adapter.register_uri(
+            'GET',
+            self._url(f'networks/{network_id}'),
+            json={
+                'network': {
+                    'id': network_id,
+                    'created_at': '2025-01-01T00:00:00Z',
+                }
+            },
+        )
+        identified = self._cleanup(
+            server_deleted=False,
+            dry_run=False,
+            filters={'created_at': '2021-01-01'},
+        )
+
+        self.assertEqual({'server-id'}, identified)
+        self.assertEqual([], self._mutations())
+
+    @ddt.data(True, False)
+    def test_network_evaluation_callback(self, eligible):
+        identified = self._cleanup(
+            server_deleted=eligible,
+            dry_run=False,
+            resource_evaluation_fn=lambda obj, filters, resources: (
+                eligible or obj.id != 'sub-network'
+            ),
+        )
+
+        self.assertEqual(
+            {'server-id', 'trunk-id', 'sub-port'}
+            if eligible
+            else {'server-id'},
+            identified,
+        )
+        self.assertEqual(3 if eligible else 0, len(self._mutations()))
+
+    def test_trunk_delete_failure_keeps_server(self):
+        self.adapter.register_uri(
+            'DELETE', self._url('trunks/trunk-id'), status_code=409
+        )
+        self._cleanup(server_deleted=False, dry_run=False)
+
+        self.assertIn(('DELETE', '/v2.0/trunks/trunk-id'), self._mutations())
+
+    def test_unselected_server_keeps_trunk(self):
+        identified = self._cleanup(
+            dry_run=True, resource_evaluation_fn=lambda *args: False
+        )
+
+        self.assertEqual(set(), identified)
+        self.assertEqual([], self._mutations())

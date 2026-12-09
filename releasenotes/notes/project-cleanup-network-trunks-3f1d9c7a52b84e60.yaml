@@ -1,0 +1,14 @@
+---
+fixes:
+  - |
+    Project cleanup now handles network trunks. The parent port of a trunk
+    cannot be deleted while the trunk exists, which made deleting a server
+    with a trunk fail because Nova deletes the server's ports. Before a
+    server is deleted, the trunks on its ports are now removed: their
+    subports are detached and deleted, then the trunk is deleted. The same
+    is done for unowned trunk parent ports during network cleanup.
+    Trunk cleanup respects network resource exclusions and preserves trunks
+    when any of their networks is excluded by cleanup filters. A server is
+    not deleted if a trunk on its ports is preserved or cannot be deleted,
+    since Nova would fail to delete it and leave it in ERROR. Dry runs
+    report eligible trunks and subports attached to servers as well.

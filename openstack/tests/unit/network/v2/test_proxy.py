@@ -70,6 +70,7 @@ from openstack.network.v2 import service_provider
 from openstack.network.v2 import subnet
 from openstack.network.v2 import subnet_pool
 from openstack.network.v2 import tap_mirror
+from openstack.network.v2 import trunk
 from openstack.network.v2 import vpn_endpoint_group
 from openstack.network.v2 import vpn_ike_policy
 from openstack.network.v2 import vpn_ipsec_policy
@@ -3281,3 +3282,161 @@ class TestNetworkPortBinding(TestNetworkProxy):
             'host-id',
             ignore_missing=False,
         )
+
+
+class TestNetworkServiceCleanupTrunk(TestNetworkProxy):
+    def _trunk_port(self):
+        return port.Port(
+            id='parent-port',
+            trunk_details={
+                'trunk_id': 'trunk-id',
+                'sub_ports': [{'port_id': 'sub-port'}],
+            },
+        )
+
+    def _trunk(self):
+        return trunk.Trunk(
+            id='trunk-id',
+            port_id='parent-port',
+            sub_ports=[{'port_id': 'sub-port', 'segmentation_id': 100}],
+        )
+
+    @mock.patch.object(_proxy.Proxy, 'delete_trunk')
+    @mock.patch.object(_proxy.Proxy, 'delete_port')
+    @mock.patch.object(_proxy.Proxy, 'find_port')
+    @mock.patch.object(_proxy.Proxy, 'get_trunk')
+    @mock.patch.object(_proxy.Proxy, 'delete_trunk_subports')
+    @mock.patch.object(_proxy.Proxy, '_service_cleanup_del_res')
+    def test_service_cleanup_trunk(
+        self,
+        mock_del_res,
+        mock_del_subports,
+        mock_get_trunk,
+        mock_find_port,
+        mock_delete_port,
+        mock_delete_trunk,
+    ):
+        trunk_obj = self._trunk()
+        subport = port.Port(id='sub-port')
+        mock_get_trunk.return_value = trunk_obj
+        mock_del_res.side_effect = lambda del_fn, obj, **kwargs: del_fn(obj)
+        mock_find_port.return_value = subport
+        calls = mock.Mock()
+        calls.attach_mock(mock_del_subports, 'del_subports')
+        calls.attach_mock(mock_del_res, 'del_res')
+
+        self.assertTrue(
+            self.proxy._service_cleanup_trunk(
+                self._trunk_port(), dry_run=False
+            )
+        )
+
+        # Subports are detached, then deleted, then the trunk is deleted
+        self.assertEqual(
+            [
+                'del_subports',
+                'del_res',
+                'del_res',
+            ],
+            [c[0] for c in calls.mock_calls],
+        )
+        mock_del_subports.assert_called_once_with(
+            trunk_obj, [{'port_id': 'sub-port'}]
+        )
+        mock_delete_port.assert_called_once_with(subport)
+        mock_delete_trunk.assert_called_once_with(trunk_obj)
+        self.assertEqual(
+            self.proxy.delete_port, mock_del_res.call_args_list[0].args[0]
+        )
+        self.assertEqual(
+            [subport, trunk_obj],
+            [c.args[1] for c in mock_del_res.call_args_list],
+        )
+
+    @mock.patch.object(_proxy.Proxy, 'find_port')
+    @mock.patch.object(_proxy.Proxy, 'get_trunk')
+    @mock.patch.object(_proxy.Proxy, 'delete_trunk_subports')
+    @mock.patch.object(_proxy.Proxy, '_service_cleanup_del_res')
+    def test_service_cleanup_trunk_dry_run(
+        self, mock_del_res, mock_del_subports, mock_get_trunk, mock_find_port
+    ):
+        mock_get_trunk.return_value = self._trunk()
+        mock_find_port.return_value = port.Port(id='sub-port')
+
+        self.assertTrue(
+            self.proxy._service_cleanup_trunk(self._trunk_port(), dry_run=True)
+        )
+
+        mock_del_subports.assert_not_called()
+        self.assertEqual(2, mock_del_res.call_count)
+        for call in mock_del_res.call_args_list:
+            self.assertTrue(call.kwargs['dry_run'])
+
+    @mock.patch.object(_proxy.Proxy, 'get_trunk')
+    @mock.patch.object(_proxy.Proxy, '_service_cleanup_del_res')
+    def test_service_cleanup_trunk_missing(self, mock_del_res, mock_get_trunk):
+        mock_get_trunk.side_effect = exceptions.NotFoundException()
+
+        self.assertTrue(
+            self.proxy._service_cleanup_trunk(
+                self._trunk_port(), dry_run=False
+            )
+        )
+
+        mock_del_res.assert_not_called()
+
+    @mock.patch.object(
+        _proxy.Proxy, 'should_skip_resource_cleanup', return_value=True
+    )
+    @mock.patch.object(_proxy.Proxy, 'get_trunk')
+    def test_service_cleanup_trunk_skipped(self, mock_get_trunk, _skip):
+        self.assertFalse(
+            self.proxy._service_cleanup_trunk(
+                self._trunk_port(), dry_run=False
+            )
+        )
+
+        mock_get_trunk.assert_not_called()
+
+    @mock.patch.object(_proxy.Proxy, 'find_port')
+    @mock.patch.object(_proxy.Proxy, 'get_trunk')
+    @mock.patch.object(_proxy.Proxy, 'delete_trunk_subports')
+    @mock.patch.object(_proxy.Proxy, 'delete_port')
+    @mock.patch.object(_proxy.Proxy, 'delete_trunk')
+    def test_service_cleanup_trunk_delete_fails(
+        self,
+        mock_delete_trunk,
+        _delete_port,
+        _del_subports,
+        mock_get_trunk,
+        mock_find_port,
+    ):
+        mock_get_trunk.return_value = self._trunk()
+        mock_find_port.return_value = port.Port(id='sub-port')
+        mock_delete_trunk.side_effect = exceptions.ConflictException()
+
+        self.assertFalse(
+            self.proxy._service_cleanup_trunk(
+                self._trunk_port(), dry_run=False
+            )
+        )
+
+        mock_delete_trunk.assert_called_once()
+
+    @mock.patch.object(_proxy.Proxy, 'find_port')
+    @mock.patch.object(_proxy.Proxy, 'get_trunk')
+    @mock.patch.object(_proxy.Proxy, 'delete_trunk_subports')
+    @mock.patch.object(_proxy.Proxy, '_service_cleanup_del_res')
+    def test_service_cleanup_trunk_detach_fails(
+        self, mock_del_res, mock_del_subports, mock_get_trunk, mock_find_port
+    ):
+        trunk_obj = self._trunk()
+        mock_get_trunk.return_value = trunk_obj
+        mock_del_subports.side_effect = exceptions.SDKException()
+
+        self.proxy._service_cleanup_trunk(self._trunk_port(), dry_run=False)
+
+        # The subports are still attached, so only the trunk is deleted
+        mock_find_port.assert_called_once_with('sub-port', ignore_missing=True)
+        mock_del_res.assert_called_once()
+        self.assertEqual(trunk_obj, mock_del_res.call_args.args[1])
