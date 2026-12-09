@@ -23,6 +23,7 @@ from openstack.network import network_service
 from openstack.object_store import object_store_service
 from openstack.orchestration import orchestration_service
 from openstack.placement import placement_service
+from openstack.resource_optimization import resource_optimization_service
 from openstack.shared_file_system import shared_file_system_service
 from openstack.workflow import workflow_service
 
@@ -71,9 +72,11 @@ class ServicesMixin:
         service_type='key-manager'
     )
 
-    resource_optimization = service_description.ServiceDescription[
-        'proxy.Proxy'
-    ](service_type='resource-optimization')
+    resource_optimization = (
+        resource_optimization_service.ResourceOptimizationService(
+            service_type='resource-optimization'
+        )
+    )
     infra_optim = resource_optimization
 
     message = message_service.MessageService(service_type='message')

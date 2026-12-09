@@ -1,0 +1,11 @@
+---
+features:
+  - |
+    Add support for the resource optimization service (Watcher),
+    available as ``conn.resource_optimization``, using the authoritative
+    ``resource-optimization`` service type for discovery and API
+    microversions.
+  - |
+    The resource optimization (Watcher) proxy supports listing goals
+    (including detailed listings via ``details=True``) and fetching a
+    ``Goal`` by UUID or name.

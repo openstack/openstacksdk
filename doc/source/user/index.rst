@@ -119,6 +119,7 @@ control which services can be used.
    Object Store <proxies/object_store>
    Orchestration <proxies/orchestration>
    Placement <proxies/placement>
+   Resource Optimization <proxies/resource_optimization>
    Shared File System <proxies/shared_file_system>
    Workflow <proxies/workflow>
 
@@ -154,6 +155,7 @@ The following services have exposed *Resource* classes.
    Orchestration <resources/orchestration/index>
    Object Store <resources/object_store/index>
    Placement <resources/placement/index>
+   Resource Optimization <resources/resource_optimization/index>
    Shared File System <resources/shared_file_system/index>
    Workflow <resources/workflow/index>
 

@@ -25,6 +25,7 @@
         # NOTE(TheJulia) The Ironic job installs from the tip state of
         # openstacksdk to allow any breaking issues to be identified.
         - ironic-tempest-bios-ipmi-autodetect-tips
+        - openstacksdk-functional-devstack-watcher
         - osc-functional-devstack-tips:
             voting: false
         - ansible-collections-openstack-functional-devstack:

@@ -29,6 +29,7 @@ class TestDevstack(base.BaseFunctionalTest):
         ('neutron', dict(env='NEUTRON', service='network')),
         ('octavia', dict(env='OCTAVIA', service='load-balancer')),
         ('swift', dict(env='SWIFT', service='object-store')),
+        ('watcher', dict(env='WATCHER', service='resource-optimization')),
     ]
 
     env: str
