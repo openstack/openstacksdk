@@ -134,6 +134,35 @@ class TestBackup(base.TestCase):
             params={},
         )
 
+    def test_import_record(self):
+        self.resp.json.return_value = {'backup': {'id': FAKE_ID}}
+        service = 'cinder.backup.drivers.swift'
+        record_url = 'record-token-123'
+
+        with (
+            mock.patch.object(
+                backup.Backup, '_get_session', return_value=self.sess
+            ),
+            mock.patch.object(
+                backup.Backup, '_get_microversion', return_value=None
+            ),
+        ):
+            imported = backup.Backup.import_record(
+                self.sess, service=service, url=record_url
+            )
+
+        self.assertEqual(FAKE_ID, imported.id)
+        self.sess.post.assert_called_once_with(
+            'backups/import_record',
+            json={
+                'backup-record': {
+                    'backup_service': service,
+                    'backup_url': record_url,
+                }
+            },
+            microversion=None,
+        )
+
     def test_restore(self):
         sot = backup.Backup(**BACKUP)
 

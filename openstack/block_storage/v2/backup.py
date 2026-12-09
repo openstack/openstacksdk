@@ -132,14 +132,16 @@ class Backup(resource.Resource):
         """
         session = cls._get_session(session)
         microversion = cls._get_microversion(session)
-        url = utils.urljoin(cls.base_path, 'export_record')
+        import_url = utils.urljoin(cls.base_path, 'import_record')
         body = {
             'backup-record': {
                 'backup_service': service,
                 'backup_url': url,
             }
         }
-        response = session.post(url, json=body, microversion=microversion)
+        response = session.post(
+            import_url, json=body, microversion=microversion
+        )
         exceptions.raise_from_response(response)
 
         backup = cls()
