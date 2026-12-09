@@ -1641,3 +1641,74 @@ class TestNodeTargetRaidConfig(base.TestCase):
             {},
         )
         self.session.put.assert_not_called()
+
+
+class TestNodeFetchStates(base.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.node = node.Node(**FAKE)
+        self.session = mock.Mock(
+            spec=adapter.Adapter, default_microversion='1.75'
+        )
+
+    def test_fetch_states(self):
+        states = {
+            'boot_mode': 'bios',
+            'console_enabled': True,
+            'last_error': 'boom',
+            'power_state': 'power on',
+            'provision_state': 'active',
+            'provision_updated_at': '2016-08-18T22:28:49.653974+00:00',
+            'raid_config': {'logical_disks': []},
+            'secure_boot': True,
+            'target_power_state': 'power off',
+            'target_provision_state': 'deleted',
+            'target_raid_config': {'logical_disks': []},
+        }
+        self.session.get.return_value.status_code = 200
+        self.session.get.return_value.headers = {}
+        self.session.get.return_value.json.return_value = states
+
+        result = self.node.fetch_states(self.session)
+
+        self.assertIs(result, self.node)
+        self.session.get.assert_called_once_with(
+            f'nodes/{self.node.id}/states',
+            headers=mock.ANY,
+            microversion='1.75',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+        self.assertEqual('bios', result.boot_mode)
+        self.assertTrue(result.is_console_enabled)
+        self.assertEqual('boom', result.last_error)
+        self.assertEqual('power on', result.power_state)
+        self.assertEqual('active', result.provision_state)
+        self.assertEqual({'logical_disks': []}, result.raid_config)
+        self.assertTrue(result.is_secure_boot)
+        self.assertEqual('power off', result.target_power_state)
+        self.assertEqual('deleted', result.target_provision_state)
+        # Fields not returned by the states endpoint are left untouched
+        self.assertEqual(FAKE['driver'], result.driver)
+        self.assertEqual(FAKE['name'], result.name)
+
+    def test_fetch_states_keeps_pending_changes(self):
+        sot = node.Node.existing(**FAKE)
+        sot.name = 'new-name'
+        sot.power_state = 'power off'
+        self.session.get.return_value.status_code = 200
+        self.session.get.return_value.json.return_value = {
+            'power_state': 'power on',
+            'provision_state': 'active',
+        }
+
+        sot.fetch_states(self.session)
+
+        # The returned states are clean, other pending changes are kept
+        self.assertEqual('power on', sot.power_state)
+        self.assertEqual('new-name', sot.name)
+        self.assertTrue(sot.requires_commit)
+        self.assertEqual({'name': 'new-name'}, sot._body.dirty)
+        self.assertEqual(
+            [{'op': 'replace', 'path': '/name', 'value': 'new-name'}],
+            sot._prepare_request(patch=True).body,
+        )

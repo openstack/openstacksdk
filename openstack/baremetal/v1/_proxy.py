@@ -1091,6 +1091,24 @@ class Proxy(proxy.Proxy):
         res = self._get_resource(_node.Node, node)
         res.set_target_raid_config(self, target_raid_config)
 
+    def fetch_node_states(self, node: str | _node.Node) -> _node.Node:
+        """Fetch a node's current and target states.
+
+        This is a lighter-weight alternative to :meth:`get_node` when only
+        the node's states are needed. See
+        :meth:`~openstack.baremetal.v1.node.Node.fetch_states` for the
+        fields that are populated.
+
+        :param node: The value can be the name or ID of a node or a
+            :class:`~openstack.baremetal.v1.node.Node` instance.
+        :returns: The :class:`~openstack.baremetal.v1.node.Node` with its
+            state fields updated.
+        :raises: :class:`~openstack.exceptions.NotFoundException` when no
+            node matching the name or ID could be found.
+        """
+        res = self._get_resource(_node.Node, node)
+        return res.fetch_states(self)
+
     # ====== BIOS Settings ======
 
     def bios_settings(
