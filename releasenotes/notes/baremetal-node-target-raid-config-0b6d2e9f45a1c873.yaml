@@ -1,0 +1,7 @@
+---
+features:
+  - |
+    Adds the ``set_node_target_raid_config()`` bare metal call, which sets
+    the RAID configuration to apply to a node the next time it is cleaned.
+    Passing an empty configuration clears it. This requires a bare metal
+    service that supports API microversion 1.12.

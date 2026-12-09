@@ -10,7 +10,7 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
-from collections.abc import Callable, Generator, Iterable
+from collections.abc import Callable, Generator, Iterable, Mapping
 from typing import Any, ClassVar, Literal, overload
 import warnings
 
@@ -1066,6 +1066,30 @@ class Proxy(proxy.Proxy):
         """
         res = self._get_resource(_node.Node, node)
         return res.list_firmware(self)
+
+    def set_node_target_raid_config(
+        self,
+        node: str | _node.Node,
+        target_raid_config: Mapping[str, Any],
+    ) -> None:
+        """Set the target RAID configuration of a node.
+
+        The configuration is applied the next time the node goes through
+        cleaning with the ``create_configuration`` RAID clean step. Use
+        :meth:`get_driver_raid_logical_disk_properties` to find the logical
+        disk properties the node's driver supports.
+
+        :param node: The value can be the name or ID of a node or a
+            :class:`~openstack.baremetal.v1.node.Node` instance.
+        :param target_raid_config: The desired RAID configuration, normally
+            a dict with a ``logical_disks`` list. Pass an empty dict to
+            clear the target RAID configuration.
+        :returns: ``None``
+        :raises: :class:`~openstack.exceptions.NotSupported` if the server
+            does not support API microversion 1.12.
+        """
+        res = self._get_resource(_node.Node, node)
+        res.set_target_raid_config(self, target_raid_config)
 
     # ====== BIOS Settings ======
 

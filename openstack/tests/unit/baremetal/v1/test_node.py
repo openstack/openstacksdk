@@ -1594,3 +1594,50 @@ class TestNodeFirmware(base.TestCase):
             microversion='1.86',
             retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
         )
+
+
+class TestNodeTargetRaidConfig(base.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.node = node.Node(**FAKE)
+        self.session = mock.Mock(
+            spec=adapter.Adapter, default_microversion='1.12'
+        )
+        self.session.put.return_value.status_code = 204
+
+    def test_set_target_raid_config(self):
+        config = {
+            'logical_disks': [
+                {'size_gb': 100, 'raid_level': '1', 'is_root_volume': True}
+            ]
+        }
+        self.assertIsNone(
+            self.node.set_target_raid_config(self.session, config)
+        )
+        self.session.put.assert_called_once_with(
+            f'nodes/{self.node.id}/states/raid',
+            json=config,
+            headers=mock.ANY,
+            microversion='1.12',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+    def test_set_target_raid_config_empty(self):
+        self.node.set_target_raid_config(self.session, {})
+        self.session.put.assert_called_once_with(
+            f'nodes/{self.node.id}/states/raid',
+            json={},
+            headers=mock.ANY,
+            microversion='1.12',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+    def test_set_target_raid_config_unsupported(self):
+        self.session.default_microversion = '1.11'
+        self.assertRaises(
+            exceptions.NotSupported,
+            self.node.set_target_raid_config,
+            self.session,
+            {},
+        )
+        self.session.put.assert_not_called()

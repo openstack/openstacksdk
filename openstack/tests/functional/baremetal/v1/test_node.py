@@ -564,6 +564,27 @@ class TestBareMetalNodeListFirmware(base.BaseBaremetalTest):
         self.assertEqual({'firmware': []}, result)
 
 
+class TestBareMetalNodeTargetRaidConfig(base.BaseBaremetalTest):
+    # 1.31 is needed to select the fake RAID interface on create
+    min_microversion = '1.31'
+
+    def test_target_raid_config(self):
+        node = self.create_node(raid_interface='fake')
+        config = {
+            'logical_disks': [
+                {'size_gb': 10, 'raid_level': '1', 'is_root_volume': True}
+            ]
+        }
+
+        self.operator_cloud.baremetal.set_node_target_raid_config(node, config)
+        node = self.operator_cloud.baremetal.get_node(node.id)
+        self.assertEqual(config, node.target_raid_config)
+
+        self.operator_cloud.baremetal.set_node_target_raid_config(node, {})
+        node = self.operator_cloud.baremetal.get_node(node.id)
+        self.assertEqual({}, node.target_raid_config)
+
+
 class TestBareMetalNodeInstanceName(base.BaseBaremetalTest):
     min_microversion = '1.104'
 
