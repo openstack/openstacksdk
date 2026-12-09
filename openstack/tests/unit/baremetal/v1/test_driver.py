@@ -154,3 +154,57 @@ class TestDriver(base.TestCase):
             headers=mock.ANY,
             retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
         )
+
+
+class TestDriverProperties(base.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.session = mock.Mock(
+            spec=adapter.Adapter, default_microversion='1.86'
+        )
+        self.session.get.return_value.status_code = 200
+        self.driver = driver.Driver(**FAKE)
+
+    def test_get_properties(self):
+        fake_properties = {
+            'deploy_kernel': 'UUID or URL of the deployment kernel.',
+            'ipmi_address': 'IP address or hostname of the node. Required.',
+        }
+        self.session.get.return_value.json.return_value = fake_properties
+
+        self.assertEqual(
+            fake_properties, self.driver.get_properties(self.session)
+        )
+        self.session.get.assert_called_once_with(
+            f'drivers/{FAKE["name"]}/properties',
+            headers=mock.ANY,
+            microversion='1.86',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+    def test_get_raid_logical_disk_properties(self):
+        fake_properties = {
+            'raid_level': 'RAID level for the logical disk. Required.',
+            'size_gb': 'Size in GiB for the logical disk. Required.',
+        }
+        self.session.get.return_value.json.return_value = fake_properties
+
+        self.assertEqual(
+            fake_properties,
+            self.driver.get_raid_logical_disk_properties(self.session),
+        )
+        self.session.get.assert_called_once_with(
+            f'drivers/{FAKE["name"]}/raid/logical_disk_properties',
+            headers=mock.ANY,
+            microversion='1.86',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+    def test_get_raid_logical_disk_properties_unsupported(self):
+        self.session.default_microversion = '1.11'
+        self.assertRaises(
+            exceptions.NotSupported,
+            self.driver.get_raid_logical_disk_properties,
+            self.session,
+        )
+        self.session.get.assert_not_called()

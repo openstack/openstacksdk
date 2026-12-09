@@ -141,6 +141,63 @@ class Driver(resource.Resource):
     #: Introduced in API microversion 1.30.
     enabled_vendor_interfaces = resource.Body("enabled_vendor_interfaces")
 
+    def get_properties(self, session: adapter.Adapter) -> dict[str, str]:
+        """Fetch the properties the driver accepts in a node's driver_info.
+
+        :param session: The session to use for making this request.
+        :returns: A dict mapping each property name to its description.
+        """
+        session = self._get_session(session)
+        version = self._get_microversion(session)
+        request = self._prepare_request()
+        request.url = utils.urljoin(request.url, 'properties')
+        response = session.get(
+            request.url,
+            headers=request.headers,
+            microversion=version,
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+        msg = f"Failed to get properties for driver {self.name}"
+        exceptions.raise_from_response(response, error_message=msg)
+        return cast(dict[str, str], response.json())
+
+    def get_raid_logical_disk_properties(
+        self, session: adapter.Adapter
+    ) -> dict[str, object]:
+        """Fetch the logical disk properties supported by the driver.
+
+        These are the properties that can be used in a node's
+        ``target_raid_config``.
+
+        :param session: The session to use for making this request.
+        :returns: A dict mapping each logical disk property name to its
+            description.
+        :raises: :exc:`~openstack.exceptions.NotSupported` if the server does
+            not support API microversion 1.12.
+        :raises: :exc:`~openstack.exceptions.NotFoundException` if the
+            driver does not support RAID configuration.
+        """
+        session = self._get_session(session)
+        version = self._assert_microversion_for(session, _common.RAID_VERSION)
+        request = self._prepare_request()
+        request.url = utils.urljoin(
+            request.url, 'raid', 'logical_disk_properties'
+        )
+        response = session.get(
+            request.url,
+            headers=request.headers,
+            microversion=version,
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+        msg = (
+            f"Failed to get RAID logical disk properties for driver "
+            f"{self.name}"
+        )
+        exceptions.raise_from_response(response, error_message=msg)
+        return cast(dict[str, object], response.json())
+
     def list_vendor_passthru(
         self, session: adapter.Adapter
     ) -> dict[str, object]:

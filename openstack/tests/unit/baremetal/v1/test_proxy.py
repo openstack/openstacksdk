@@ -92,6 +92,22 @@ class TestDrivers(TestBaremetalProxy):
     def test_get_driver(self):
         self.verify_get(self.proxy.get_driver, driver.Driver)
 
+    @mock.patch.object(driver.Driver, 'get_properties', autospec=True)
+    def test_get_driver_properties(self, mock_props):
+        result = self.proxy.get_driver_properties('ipmi')
+        mock_props.assert_called_once_with(mock.ANY, self.proxy)
+        self.assertEqual('ipmi', mock_props.call_args.args[0].id)
+        self.assertIs(result, mock_props.return_value)
+
+    @mock.patch.object(
+        driver.Driver, 'get_raid_logical_disk_properties', autospec=True
+    )
+    def test_get_driver_raid_logical_disk_properties(self, mock_props):
+        result = self.proxy.get_driver_raid_logical_disk_properties('ipmi')
+        mock_props.assert_called_once_with(mock.ANY, self.proxy)
+        self.assertEqual('ipmi', mock_props.call_args.args[0].id)
+        self.assertIs(result, mock_props.return_value)
+
     @mock.patch.object(_proxy.Proxy, 'get_driver', autospec=True)
     def test_list_driver_vendor_passthru(self, mock_get):
         result = self.proxy.list_driver_vendor_passthru('ipmi')

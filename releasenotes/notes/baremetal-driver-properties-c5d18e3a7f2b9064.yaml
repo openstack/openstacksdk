@@ -1,0 +1,8 @@
+---
+features:
+  - |
+    Adds the ``get_driver_properties()`` bare metal call, which returns the
+    properties a driver accepts in a node's ``driver_info`` together with
+    their descriptions, and the ``get_driver_raid_logical_disk_properties()``
+    call, which returns the logical disk properties a driver supports in a
+    node's ``target_raid_config``.
