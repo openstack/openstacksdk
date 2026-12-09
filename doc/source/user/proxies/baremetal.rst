@@ -26,6 +26,12 @@ Node Operations
             unset_node_maintenance, delete_node, list_node_vendor_passthru,
             get_node_console, enable_node_console, disable_node_console
 
+Node BIOS Operations
+^^^^^^^^^^^^^^^^^^^^
+.. autoclass:: openstack.baremetal.v1._proxy.Proxy
+  :noindex:
+  :members: bios_settings, get_bios_setting
+
 Node Trait Operations
 ^^^^^^^^^^^^^^^^^^^^^
 .. autoclass:: openstack.baremetal.v1._proxy.Proxy

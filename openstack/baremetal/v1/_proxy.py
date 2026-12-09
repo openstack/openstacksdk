@@ -19,6 +19,7 @@ import requests
 from openstack._utils import renamed_param
 from openstack.baremetal.v1 import _common
 from openstack.baremetal.v1 import allocation as _allocation
+from openstack.baremetal.v1 import bios as _bios
 from openstack.baremetal.v1 import chassis as _chassis
 from openstack.baremetal.v1 import conductor as _conductor
 from openstack.baremetal.v1 import deploy_templates as _deploytemplates
@@ -47,6 +48,7 @@ class Proxy(proxy.Proxy):
 
     _resource_registry = {
         "allocation": _allocation.Allocation,
+        "bios_setting": _bios.BiosSetting,
         "chassis": _chassis.Chassis,
         "conductor": _conductor.Conductor,
         "deploy_template": _deploytemplates.DeployTemplate,
@@ -1029,6 +1031,66 @@ class Proxy(proxy.Proxy):
         """
         res = self._get_resource(_node.Node, node)
         return res.list_firmware(self)
+
+    # ====== BIOS Settings ======
+
+    def bios_settings(
+        self,
+        node: str | _node.Node,
+        *,
+        details: bool = False,
+        **query: Any,
+    ) -> Generator[_bios.BiosSetting, None, None]:
+        """Retrieve a generator of BIOS settings for a node.
+
+        :param node: The value can be the name or ID of a node or a
+            :class:`~openstack.baremetal.v1.node.Node` instance.
+        :param details: A boolean indicating whether the BIOS registry
+            information for every setting should be returned. Requires API
+            microversion 1.74.
+        :param query: Optional query parameters to be sent to restrict the
+            settings returned. Available parameters include:
+
+            * ``fields``: A list containing one or more fields to be returned
+              in the response. Can not be combined with ``details``.
+              Requires API microversion 1.74.
+
+        :returns: A generator of
+            :class:`~openstack.baremetal.v1.bios.BiosSetting` instances.
+        :raises: :class:`~openstack.exceptions.NotSupported` if ``details``
+            or ``fields`` is requested and the server does not support API
+            microversion 1.74.
+        """
+        if (details or 'fields' in query) and not utils.supports_microversion(
+            self, _common.BIOS_REGISTRY_VERSION
+        ):
+            raise exceptions.NotSupported(
+                'Listing BIOS settings with details or fields requires API '
+                f'microversion {_common.BIOS_REGISTRY_VERSION}, which is not '
+                'supported by the server'
+            )
+        if details:
+            query['detail'] = True
+        node_id = resource.Resource._get_id(node)
+        return self._list(_bios.BiosSetting, node_id=node_id, **query)
+
+    def get_bios_setting(
+        self,
+        node: str | _node.Node,
+        setting: str | _bios.BiosSetting,
+    ) -> _bios.BiosSetting:
+        """Get a specific BIOS setting of a node.
+
+        :param node: The value can be the name or ID of a node or a
+            :class:`~openstack.baremetal.v1.node.Node` instance.
+        :param setting: The name of the BIOS setting or a
+            :class:`~openstack.baremetal.v1.bios.BiosSetting` instance.
+        :returns: One :class:`~openstack.baremetal.v1.bios.BiosSetting`
+        :raises: :class:`~openstack.exceptions.NotFoundException` when the
+            node has no BIOS setting with this name.
+        """
+        node_id = resource.Resource._get_id(node)
+        return self._get(_bios.BiosSetting, setting, node_id=node_id)
 
     # ====== Ports ======
 
