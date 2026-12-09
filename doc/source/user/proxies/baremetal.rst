@@ -124,6 +124,12 @@ Inspection Rule Operations
             create_inspection_rule, update_inspection_rule,
             patch_inspection_rule, delete_inspection_rule
 
+Shard Operations
+^^^^^^^^^^^^^^^^
+.. autoclass:: openstack.baremetal.v1._proxy.Proxy
+  :noindex:
+  :members: shards
+
 Utilities
 ---------
 

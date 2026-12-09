@@ -29,6 +29,7 @@ from openstack.baremetal.v1 import node as _node
 from openstack.baremetal.v1 import port as _port
 from openstack.baremetal.v1 import port_group as _portgroup
 from openstack.baremetal.v1 import runbooks as _runbooks
+from openstack.baremetal.v1 import shard as _shard
 from openstack.baremetal.v1 import volume_connector as _volumeconnector
 from openstack.baremetal.v1 import volume_target as _volumetarget
 from openstack import exceptions
@@ -54,6 +55,7 @@ class Proxy(proxy.Proxy):
         "port": _port.Port,
         "port_group": _portgroup.PortGroup,
         "runbook": _runbooks.Runbook,
+        "shard": _shard.Shard,
         "volume_connector": _volumeconnector.VolumeConnector,
         "volume_target": _volumetarget.VolumeTarget,
         "inspection_rules": _inspectionrules.InspectionRule,
@@ -2424,6 +2426,21 @@ class Proxy(proxy.Proxy):
         return self._get_with_fields(
             _conductor.Conductor, conductor, fields=fields
         )
+
+    # ========== Shards ==========
+
+    def shards(self) -> Generator[_shard.Shard, None, None]:
+        """Retrieve a generator of shards.
+
+        Shards are not separate resources, but a summary of the ``shard``
+        values set on nodes, each with the number of nodes using it.
+
+        :returns: A generator of :class:`~openstack.baremetal.v1.shard.Shard`
+            instances.
+        :raises: :class:`~openstack.exceptions.NotSupported` if the server
+            does not support API microversion 1.82.
+        """
+        return self._list(_shard.Shard, paginated=False)
 
     # ====== Utilities ======
 

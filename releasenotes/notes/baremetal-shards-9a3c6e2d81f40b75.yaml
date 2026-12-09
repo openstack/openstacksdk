@@ -1,0 +1,7 @@
+---
+features:
+  - |
+    Adds support for listing bare metal shards with the bare metal
+    ``shards()`` call. Each shard reports its name and the number of nodes
+    assigned to it. This requires a bare metal service that supports API
+    microversion 1.82.

@@ -99,6 +99,9 @@ CHANGE_BOOT_MODE_VERSION = '1.76'
 HISTORY_VERSION = '1.78'
 """API version in which history operations were introduced"""
 
+SHARDS_VERSION = '1.82'
+"""API version in which shards were introduced."""
+
 FIRMWARE_VERSION = '1.86'
 """API version in which firmware components of a node can be accessed"""
 

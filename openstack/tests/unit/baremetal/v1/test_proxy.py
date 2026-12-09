@@ -25,6 +25,7 @@ from openstack.baremetal.v1 import node
 from openstack.baremetal.v1 import port
 from openstack.baremetal.v1 import port_group
 from openstack.baremetal.v1 import runbooks
+from openstack.baremetal.v1 import shard
 from openstack.baremetal.v1 import volume_connector
 from openstack.baremetal.v1 import volume_target
 from openstack import exceptions
@@ -1006,6 +1007,16 @@ class TestConductor(TestBaremetalProxy):
             conductor.Conductor,
             mock_method=_MOCK_METHOD,
             expected_kwargs={'fields': None},
+        )
+
+
+class TestShard(TestBaremetalProxy):
+    @mock.patch.object(shard.Shard, 'list')
+    def test_shards(self, mock_list):
+        result = self.proxy.shards()
+        self.assertIs(result, mock_list.return_value)
+        mock_list.assert_called_once_with(
+            self.proxy, paginated=False, base_path=None
         )
 
 
