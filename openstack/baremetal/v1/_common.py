@@ -112,6 +112,9 @@ HISTORY_VERSION = '1.78'
 SHARDS_VERSION = '1.82'
 """API version in which shards were introduced."""
 
+PARENT_CHILD_VERSION = '1.83'
+"""API version in which parent and child nodes were introduced"""
+
 FIRMWARE_VERSION = '1.86'
 """API version in which firmware components of a node can be accessed"""
 

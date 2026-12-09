@@ -1712,3 +1712,37 @@ class TestNodeFetchStates(base.TestCase):
             [{'op': 'replace', 'path': '/name', 'value': 'new-name'}],
             sot._prepare_request(patch=True).body,
         )
+
+
+class TestNodeChildren(base.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.node = node.Node(**FAKE)
+        self.session = mock.Mock(
+            spec=adapter.Adapter, default_microversion='1.83'
+        )
+
+    def test_children(self):
+        children = [
+            '2f9b4a6c-1c3e-4d2a-9b7e-3a5d8c1f0e42',
+            '7c1e8d3a-5b2f-4e6a-8d9c-0f1a2b3c4d5e',
+        ]
+        self.session.get.return_value.status_code = 200
+        self.session.get.return_value.json.return_value = {
+            'children': children
+        }
+
+        self.assertEqual(children, self.node.children(self.session))
+        self.session.get.assert_called_once_with(
+            f'nodes/{self.node.id}/children',
+            headers=mock.ANY,
+            microversion='1.83',
+            retriable_status_codes=_common.RETRIABLE_STATUS_CODES,
+        )
+
+    def test_children_unsupported(self):
+        self.session.default_microversion = '1.82'
+        self.assertRaises(
+            exceptions.NotSupported, self.node.children, self.session
+        )
+        self.session.get.assert_not_called()
