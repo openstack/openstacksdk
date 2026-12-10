@@ -32,6 +32,9 @@ class TestAcceleratorDeployable(TestAcceleratorProxy):
     def test_list_deployables(self):
         self.verify_list(self.proxy.deployables, deployable.Deployable)
 
+    def test_patch_deployable(self):
+        self.verify_patch(self.proxy.patch_deployable, deployable.Deployable)
+
     def test_update_deployable(self):
         patch = [{'op': 'replace', 'path': '/name', 'value': 'new-name'}]
         with warnings.catch_warnings(record=True) as w:
@@ -102,6 +105,12 @@ class TestAcceleratorDevice(TestAcceleratorProxy):
 
 
 class TestAcceleratorRequest(TestAcceleratorProxy):
+    def test_patch_accelerator_request(self):
+        self.verify_patch(
+            self.proxy.patch_accelerator_request,
+            accelerator_request.AcceleratorRequest,
+        )
+
     def test_update_accelerator_request(self):
         patch = [{'op': 'replace', 'path': '/state', 'value': 'Bound'}]
         with warnings.catch_warnings(record=True) as w:

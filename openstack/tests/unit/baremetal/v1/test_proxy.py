@@ -68,12 +68,10 @@ class TestPatch(TestBaremetalProxy):
             ),
         ):
             with self.subTest(method=method.__name__):
-                self._verify(
-                    'openstack.proxy.Proxy._patch',
+                self.verify_patch(
                     method,
+                    resource_type,
                     method_args=['resource_id', _PATCH],
-                    expected_args=[resource_type, 'resource_id', _PATCH],
-                    expected_result='result',
                 )
 
 
