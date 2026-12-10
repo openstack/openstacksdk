@@ -10,6 +10,8 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+import warnings
+
 from openstack.accelerator.v2 import _proxy
 from openstack.accelerator.v2 import accelerator_request
 from openstack.accelerator.v2 import attribute
@@ -17,6 +19,7 @@ from openstack.accelerator.v2 import deployable
 from openstack.accelerator.v2 import device
 from openstack.accelerator.v2 import device_profile
 from openstack.tests.unit import test_proxy_base as test_proxy_base
+from openstack import warnings as os_warnings
 
 
 class TestAcceleratorProxy(test_proxy_base.TestProxyBase):
@@ -28,6 +31,21 @@ class TestAcceleratorProxy(test_proxy_base.TestProxyBase):
 class TestAcceleratorDeployable(TestAcceleratorProxy):
     def test_list_deployables(self):
         self.verify_list(self.proxy.deployables, deployable.Deployable)
+
+    def test_update_deployable(self):
+        patch = [{'op': 'replace', 'path': '/name', 'value': 'new-name'}]
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            self._verify(
+                'openstack.accelerator.v2._proxy.Proxy.patch_deployable',
+                self.proxy.update_deployable,
+                method_args=['deployable-id', patch],
+                expected_args=['deployable-id', patch],
+                expected_result='result',
+            )
+
+        self.assertEqual(1, len(w))
+        self.assertEqual(os_warnings.RemovedInSDK50Warning, w[0].category)
 
 
 class TestAcceleratorDevice(TestAcceleratorProxy):
@@ -84,6 +102,21 @@ class TestAcceleratorDevice(TestAcceleratorProxy):
 
 
 class TestAcceleratorRequest(TestAcceleratorProxy):
+    def test_update_accelerator_request(self):
+        patch = [{'op': 'replace', 'path': '/state', 'value': 'Bound'}]
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter('always')
+            self._verify(
+                'openstack.accelerator.v2._proxy.Proxy.patch_accelerator_request',
+                self.proxy.update_accelerator_request,
+                method_args=['accelerator-request-id', patch],
+                expected_args=['accelerator-request-id', patch],
+                expected_result='result',
+            )
+
+        self.assertEqual(1, len(w))
+        self.assertEqual(os_warnings.RemovedInSDK50Warning, w[0].category)
+
     def test_list_accelerator_request(self):
         self.verify_list(
             self.proxy.accelerator_requests,

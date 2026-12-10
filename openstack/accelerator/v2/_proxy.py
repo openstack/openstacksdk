@@ -94,7 +94,7 @@ class Proxy(proxy.Proxy):
             "'patch_deployable' instead.",
             os_warnings.RemovedInSDK50Warning,
         )
-        return self.update_deployable(uuid, patch)
+        return self.patch_deployable(uuid, patch)
 
     # ====== Devices ======
 
