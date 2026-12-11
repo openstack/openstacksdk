@@ -904,6 +904,38 @@ class TestImage(base.TestCase):
             sorted(call_kwargs['json'], key=operator.itemgetter('value')),
         )
 
+    def test_image_update_custom_property_preserves_other_properties(self):
+        sot = image.Image.existing(
+            id=IDENTIFIER,
+            cssortid='10',
+            cslabel='Ubuntu',
+            stores=['rbd'],
+        )
+
+        sot._update(cssortid='11')
+
+        self.assertEqual(
+            [{'op': 'replace', 'path': '/cssortid', 'value': '11'}],
+            sot._prepare_request(patch=True).body,
+        )
+
+    def test_image_update_explicit_properties_can_remove_properties(self):
+        sot = image.Image.existing(
+            id=IDENTIFIER,
+            cssortid='10',
+            cslabel='Ubuntu',
+        )
+
+        sot._update(properties={'cssortid': '11'})
+
+        self.assertEqual(
+            [
+                {'op': 'remove', 'path': '/cslabel'},
+                {'op': 'replace', 'path': '/cssortid', 'value': '11'},
+            ],
+            sot._prepare_request(patch=True).body,
+        )
+
     def test_image_find(self):
         sot = image.Image()
 

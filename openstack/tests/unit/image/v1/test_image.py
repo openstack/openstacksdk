@@ -70,3 +70,17 @@ class TestImage(base.TestCase):
         self.assertEqual(EXAMPLE['status'], sot.status)
         self.assertEqual(EXAMPLE['created_at'], sot.created_at)
         self.assertEqual(EXAMPLE['updated_at'], sot.updated_at)
+
+    def test_update_custom_property_keeps_v1_request_behavior(self):
+        sot = image.Image.existing(
+            id=IDENTIFIER,
+            custom='old',
+            keep='value',
+        )
+
+        sot._update(custom='new')
+
+        self.assertEqual(
+            {'image': {'custom': 'new'}},
+            sot._prepare_request().body,
+        )

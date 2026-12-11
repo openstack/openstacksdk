@@ -1297,6 +1297,36 @@ class TestResource(base.TestCase):
             request_body[0],
         )
 
+    def test_unknown_attrs_update_patch_preserves_properties(self):
+        class Test(resource.Resource):
+            properties = resource.Body('properties')
+            _store_unknown_attrs_as_properties = True
+            allow_patch = True
+
+        initial = {'unchanged': 'keep', 'updated': 'old'}
+        sot = Test.existing(properties=initial)
+        sot._update(updated='new')
+
+        self.assertEqual(
+            {'unchanged': 'keep', 'updated': 'new'}, sot.properties
+        )
+        self.assertEqual(
+            [{'op': 'replace', 'path': '/updated', 'value': 'new'}],
+            sot._prepare_request(requires_id=False, patch=True).body,
+        )
+
+        sot = Test.existing(properties=initial)
+        sot._update(properties={'updated': 'new'})
+
+        self.assertEqual({'updated': 'new'}, sot.properties)
+        self.assertEqual(
+            [
+                {'op': 'remove', 'path': '/unchanged'},
+                {'op': 'replace', 'path': '/updated', 'value': 'new'},
+            ],
+            sot._prepare_request(requires_id=False, patch=True).body,
+        )
+
     def test_unknown_attrs_under_props_translate_response(self):
         class Test(resource.Resource):
             properties = resource.Body("properties")
