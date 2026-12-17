@@ -150,7 +150,7 @@ def get_file_contents(
             if base_url and not base_url.endswith('/'):
                 base_url = base_url + '/'
 
-            str_url = urllib.parse.urljoin(base_url, value)
+            str_url = urllib.parse.urljoin(base_url or '', value)
             if str_url not in files:
                 if is_object and object_request:
                     file_content = object_request('GET', str_url)

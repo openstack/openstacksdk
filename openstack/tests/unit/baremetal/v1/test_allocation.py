@@ -96,8 +96,8 @@ class TestWaitForAllocation(base.TestCase):
         self.session = mock.Mock(spec=adapter.Adapter)
         self.session.default_microversion = '1.52'
         self.session.log = mock.Mock()
-        self.fake = dict(FAKE, state='allocating', node_uuid=None)
-        self.allocation = allocation.Allocation(**self.fake)
+        attrs: dict[str, Any] = dict(FAKE, state='allocating', node_uuid=None)
+        self.allocation = allocation.Allocation(**attrs)
 
     def test_already_active(self, mock_fetch):
         self.allocation.state = 'active'

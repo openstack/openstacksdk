@@ -128,8 +128,7 @@ class GroupType(resource.Resource):
             url, json={prop: val}, microversion=microversion
         )
         exceptions.raise_from_response(response)
-        val = response.json()[prop]
-        return val
+        return cast(str, response.json()[prop])
 
     def delete_group_specs_property(
         self, session: adapter.Adapter, prop: str
