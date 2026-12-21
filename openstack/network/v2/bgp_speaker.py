@@ -174,10 +174,12 @@ class BgpSpeaker(resource.Resource):
         :type session: :class:`~keystoneauth1.adapter.Adapter`
         :param bgp_agent_id: The id of the dynamic routing agent to which
                              add the speaker.
+        :raises: :class:`~openstack.exceptions.SDKException` on error.
         """
         body = {'bgp_speaker_id': self.id}
         url = utils.urljoin('agents', bgp_agent_id, 'bgp-drinstances')
-        session.post(url, json=body)
+        resp = session.post(url, json=body)
+        exceptions.raise_from_response(resp)
 
     def remove_bgp_speaker_from_dragent(
         self, session: adapter.Adapter, bgp_agent_id: str

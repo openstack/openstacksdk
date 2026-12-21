@@ -13,6 +13,7 @@
 from typing import Any
 from unittest import mock
 
+from openstack import exceptions
 from openstack.network.v2 import agent
 from openstack.network.v2 import bgp_speaker
 from openstack.tests.unit import base
@@ -178,6 +179,32 @@ class TestBgpSpeaker(base.TestCase):
         sess = mock.Mock()
         sess.post = mock.Mock(return_value=response)
         self.assertIsNone(sot.add_bgp_speaker_to_dragent(sess, agent_id))
+
+        body = {'bgp_speaker_id': sot.id}
+        url = f'agents/{agent_id}/bgp-drinstances'
+        sess.post.assert_called_with(url, json=body)
+
+    def test_add_bgp_speaker_to_dragent_error(self):
+        sot = bgp_speaker.BgpSpeaker(**EXAMPLE)
+        agent_id = '123-42'
+        msg = 'BgpDrAgent is already associated to a BGP speaker.'
+        response = mock.Mock()
+        response.status_code = 409
+        response.headers = {'content-type': 'application/json'}
+        response.content = b'{"NeutronError": {"message": "conflict"}}'
+        response.json = mock.Mock(
+            return_value={'NeutronError': {'message': msg}}
+        )
+        sess = mock.Mock()
+        sess.post = mock.Mock(return_value=response)
+
+        exc = self.assertRaises(
+            exceptions.ConflictException,
+            sot.add_bgp_speaker_to_dragent,
+            sess,
+            agent_id,
+        )
+        self.assertEqual(msg, exc.details)
 
         body = {'bgp_speaker_id': sot.id}
         url = f'agents/{agent_id}/bgp-drinstances'

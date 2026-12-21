@@ -1,0 +1,7 @@
+---
+fixes:
+  - |
+    ``add_bgp_speaker_to_dragent`` now raises an exception when the Network
+    API rejects the request. Previously the error response was ignored, so
+    callers such as ``openstack bgp dragent add speaker`` finished without
+    showing the failure.
