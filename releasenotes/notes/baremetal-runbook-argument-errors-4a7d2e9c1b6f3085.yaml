@@ -1,0 +1,9 @@
+---
+fixes:
+  - |
+    Setting a bare metal node's provision state with a ``runbook`` together
+    with ``clean_steps`` or ``service_steps``, or with a target other than
+    ``clean`` or ``service``, now raises ``ValueError`` on every bare metal
+    service. Previously, a service that did not support the required API
+    microversion raised ``NotSupported`` instead, hiding the invalid
+    arguments.
