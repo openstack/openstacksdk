@@ -42,6 +42,21 @@ class TestGroupSnapshot(base.TestCase):
         self.assertTrue(resource.allow_list)
         self.assertFalse(resource.allow_commit)
 
+        self.assertDictEqual(
+            {
+                "limit": "limit",
+                "marker": "marker",
+                "offset": "offset",
+                "sort": "sort",
+                "sort_key": "sort_key",
+                "sort_dir": "sort_dir",
+                "status": "status",
+                "group_id": "group_id",
+                "all_projects": "all_tenants",
+            },
+            resource._query_mapping._mapping,
+        )
+
     def test_make_resource(self):
         resource = group_snapshot.GroupSnapshot(**GROUP_SNAPSHOT)
         self.assertEqual(GROUP_SNAPSHOT["created_at"], resource.created_at)

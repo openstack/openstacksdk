@@ -911,6 +911,13 @@ class Proxy(proxy.Proxy):
             * name: Name of the volume as a string.
             * status: Value of the status of the volume so that you can filter
               on "available" for example.
+            * group_id: Group ID (requires API 3.10 or greater).
+            * is_bootable: Whether the volume is bootable.
+            * migration_status: Migration status (admin only).
+            * image_properties: Stringified image metadata dictionary
+              (requires API 3.4 or greater).
+            * sort: Comma-separated sort keys and optional directions,
+              such as ``created_at:desc``.
 
         :returns: A generator of volume objects.
         """
@@ -2759,8 +2766,9 @@ class Proxy(proxy.Proxy):
             :class:`~openstack.block_storage.v3.group_snapshot.GroupSnapshot`
             objects with additional attributes filled.
         :param query: Optional query parameters to be sent to limit
-            the group snapshots being returned.
-        :returns: A generator of group snapshtos.
+            the group snapshots being returned. Supported filters include
+            ``status`` and ``group_id``.
+        :returns: A generator of group snapshots.
         """
         base_path = '/group_snapshots/detail' if details else None
         return self._list(
@@ -3086,6 +3094,10 @@ class Proxy(proxy.Proxy):
     ) -> Generator[_message.Message, None, None]:
         """Retrieve a generator of messages
 
+        :param query: Optional query parameters, including ``resource_uuid``,
+            ``resource_type``, ``event_id``, ``request_id``, and
+            ``message_level`` filters. ``sort`` specifies comma-separated
+            sort keys and optional directions (requires API 3.5 or greater).
         :returns: A generator of message objects
         """
         return self._list(_message.Message, **query)

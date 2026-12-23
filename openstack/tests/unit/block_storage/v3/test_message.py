@@ -44,6 +44,22 @@ class TestMessage(base.TestCase):
         self.assertTrue(message_resource.allow_delete)
         self.assertTrue(message_resource.allow_list)
 
+        self.assertDictEqual(
+            {
+                'project_id': 'project_id',
+                'sort': 'sort',
+                'limit': 'limit',
+                'offset': 'offset',
+                'marker': 'marker',
+                'resource_uuid': 'resource_uuid',
+                'resource_type': 'resource_type',
+                'event_id': 'event_id',
+                'request_id': 'request_id',
+                'message_level': 'message_level',
+            },
+            message_resource._query_mapping._mapping,
+        )
+
     def test_make_message(self):
         message_resource = message.Message(**MESSAGE)
         self.assertEqual(MESSAGE['request_id'], message_resource.request_id)

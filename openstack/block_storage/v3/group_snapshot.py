@@ -40,6 +40,8 @@ class GroupSnapshot(resource.Resource):
         "marker",
         "offset",
         "sort",
+        "status",
+        "group_id",
         include_sorting_defaults=True,
         all_projects="all_tenants",
     )

@@ -22,7 +22,16 @@ class Message(resource.Resource):
     _min_microversion = '3.3'
 
     _query_mapping = resource.QueryParameters(
-        'project_id', 'sort', 'limit', 'offset', 'marker'
+        'project_id',
+        'sort',
+        'limit',
+        'offset',
+        'marker',
+        'resource_uuid',
+        'resource_type',
+        'event_id',
+        'request_id',
+        'message_level',
     )
 
     # capabilities

@@ -35,6 +35,11 @@ class Volume(resource.Resource, metadata.MetadataMixin):
         'project_id',
         'created_at',
         'updated_at',
+        'group_id',
+        'migration_status',
+        'sort',
+        is_bootable='bootable',
+        image_properties='glance_metadata',
         properties='metadata',
         all_projects='all_tenants',
     )
