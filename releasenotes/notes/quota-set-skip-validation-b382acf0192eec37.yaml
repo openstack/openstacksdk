@@ -1,0 +1,6 @@
+---
+features:
+  - |
+    Block Storage ``update_quota_set`` now accepts ``skip_validation`` to
+    control validation against existing resource usage on servers supporting
+    that query parameter. Omitting it preserves the server default.

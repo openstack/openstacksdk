@@ -3409,6 +3409,8 @@ class Proxy(proxy.Proxy):
     def update_quota_set(
         self,
         project: str | _project.Project | _quota_set.QuotaSet,
+        *,
+        skip_validation: bool | None = None,
         **attrs: Any,
     ) -> _quota_set.QuotaSet:
         """Update a QuotaSet.
@@ -3416,6 +3418,9 @@ class Proxy(proxy.Proxy):
         :param project: ID or instance of
             :class:`~openstack.identity.project.Project` of the project for
             which the quota should be reset.
+        :param skip_validation: Whether to skip validation against existing
+            resource usage. If omitted, use the server default. This query
+            parameter is only honored by servers that support it.
         :param attrs: The attributes to update on the QuotaSet represented
             by ``quota_set``.
 
@@ -3428,8 +3433,7 @@ class Proxy(proxy.Proxy):
                 "with the other quota set methods.",
                 os_warnings.RemovedInSDK50Warning,
             )
-            # cinder doesn't support any query parameters so we simply pop
-            # these
+            # The legacy arbitrary query mapping is no longer supported.
             if 'query' in attrs:
                 warnings.warn(
                     "The query argument is no longer supported and should "
@@ -3443,11 +3447,15 @@ class Proxy(proxy.Proxy):
                 cast('str | _quota_set.QuotaSet | None', project),
                 **attrs,
             )
-            return res.commit(self)
         else:
             project = self._get_resource(_project.Project, project)
             attrs['project_id'] = project.id
-            return self._update(_quota_set.QuotaSet, None, **attrs)
+            res = self._get_resource(_quota_set.QuotaSet, None, **attrs)
+
+        params = {}
+        if skip_validation is not None:
+            params['skip_validation'] = skip_validation
+        return res.commit(self, params=params)
 
     # ====== Services ======
 

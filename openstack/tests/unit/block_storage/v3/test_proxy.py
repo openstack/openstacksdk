@@ -1505,17 +1505,58 @@ class TestQuotaSet(TestVolumeProxy):
     @mock.patch.object(proxy_base.Proxy, '_get_resource')
     def test_quota_set_update(self, mock_get):
         fake_project = project.Project(id='prj')
-        mock_get.side_effect = [fake_project]
+        mock_get.side_effect = [
+            fake_project,
+            quota_set.QuotaSet(project_id='prj', volumes=123),
+        ]
 
         self._verify(
-            'openstack.proxy.Proxy._update',
+            'openstack.resource.Resource.commit',
             self.proxy.update_quota_set,
             method_args=['prj'],
             method_kwargs={'volumes': 123},
-            expected_args=[quota_set.QuotaSet, None],
-            expected_kwargs={'project_id': 'prj', 'volumes': 123},
+            expected_args=[self.proxy],
+            expected_kwargs={'params': {}},
         )
-        mock_get.assert_called_once_with(project.Project, 'prj')
+        mock_get.assert_has_calls(
+            [
+                mock.call(project.Project, 'prj'),
+                mock.call(
+                    quota_set.QuotaSet, None, project_id='prj', volumes=123
+                ),
+            ]
+        )
+
+    @mock.patch.object(proxy_base.Proxy, '_get_resource')
+    def test_quota_set_update_validation(self, mock_get):
+        for skip in (False, True):
+            mock_get.reset_mock()
+            mock_get.side_effect = [
+                project.Project(id='prj'),
+                quota_set.QuotaSet(project_id='prj', volumes=123),
+            ]
+            self._verify(
+                'openstack.resource.Resource.commit',
+                self.proxy.update_quota_set,
+                method_args=['prj'],
+                method_kwargs={
+                    'volumes': 123,
+                    'skip_validation': skip,
+                },
+                expected_args=[self.proxy],
+                expected_kwargs={'params': {'skip_validation': skip}},
+            )
+            mock_get.assert_has_calls(
+                [
+                    mock.call(project.Project, 'prj'),
+                    mock.call(
+                        quota_set.QuotaSet,
+                        None,
+                        project_id='prj',
+                        volumes=123,
+                    ),
+                ]
+            )
 
     @mock.patch.object(proxy_base.Proxy, "_get_resource")
     def test_quota_set_update__legacy(self, mock_get):
@@ -1530,7 +1571,7 @@ class TestQuotaSet(TestVolumeProxy):
                 method_args=[fake_quota_set],
                 method_kwargs={'ram': 123},
                 expected_args=[self.proxy],
-                expected_kwargs={},
+                expected_kwargs={'params': {}},
             )
 
             self.assertEqual(1, len(w))
