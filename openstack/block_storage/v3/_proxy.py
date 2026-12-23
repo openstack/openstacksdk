@@ -1217,6 +1217,29 @@ class Proxy(proxy.Proxy):
         volume = self._get_resource(_volume.Volume, volume)
         volume.reset_status(self, status, attach_status, migration_status)
 
+    def reimage_volume(
+        self,
+        volume: str | _volume.Volume,
+        image: str | _image.Image,
+        *,
+        reimage_reserved: bool = False,
+    ) -> None:
+        """Overwrite a volume's contents with an image.
+
+        Requires Block Storage API microversion 3.68 or later.
+
+        :param volume: The ID of a volume or a
+            :class:`~openstack.block_storage.v3.volume.Volume` instance.
+        :param image: The ID of an image or an
+            :class:`~openstack.image.v2.image.Image` instance.
+        :param reimage_reserved: Also allow reimaging a volume in reserved
+            state. By default, only available or error volumes can be reimaged.
+        :returns: None
+        """
+        volume = self._get_resource(_volume.Volume, volume)
+        image_id = resource.Resource._get_id(image)
+        volume.reimage(self, image_id, reimage_reserved=reimage_reserved)
+
     def revert_volume_to_snapshot(
         self,
         volume: str | _volume.Volume,

@@ -1,0 +1,8 @@
+---
+features:
+  - |
+    Added ``Volume.reimage`` and ``Proxy.reimage_volume`` to overwrite a volume
+    with an image, including optional support for reserved volumes through
+    ``reimage_reserved``. These operations require Block Storage API
+    microversion 3.68 or later. The proxy accepts volume and image IDs or
+    resource instances.

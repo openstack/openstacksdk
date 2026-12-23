@@ -38,6 +38,7 @@ from openstack.block_storage.v3 import transfer
 from openstack.block_storage.v3 import type
 from openstack.block_storage.v3 import volume
 from openstack.identity.v3 import project
+from openstack.image.v2 import image
 from openstack import proxy as proxy_base
 from openstack.tests.unit import test_proxy_base
 from openstack import warnings as os_warnings
@@ -556,6 +557,37 @@ class TestExtension(TestVolumeProxy):
 
 
 class TestVolumeActions(TestVolumeProxy):
+    def test_reimage_volume(self):
+        self._verify(
+            'openstack.block_storage.v3.volume.Volume.reimage',
+            self.proxy.reimage_volume,
+            method_args=['volume-id', 'image-id'],
+            expected_args=[self.proxy, 'image-id'],
+            expected_kwargs={'reimage_reserved': False},
+        )
+
+    def test_reimage_volume_resources(self):
+        self._verify(
+            'openstack.block_storage.v3.volume.Volume.reimage',
+            self.proxy.reimage_volume,
+            method_args=[
+                volume.Volume(id='volume-id'),
+                image.Image(id='image-id'),
+            ],
+            expected_args=[self.proxy, 'image-id'],
+            expected_kwargs={'reimage_reserved': False},
+        )
+
+    def test_reimage_volume_reserved(self):
+        self._verify(
+            'openstack.block_storage.v3.volume.Volume.reimage',
+            self.proxy.reimage_volume,
+            method_args=['volume-id', 'image-id'],
+            method_kwargs={'reimage_reserved': True},
+            expected_args=[self.proxy, 'image-id'],
+            expected_kwargs={'reimage_reserved': True},
+        )
+
     def test_volume_extend(self):
         self._verify(
             "openstack.block_storage.v3.volume.Volume.extend",

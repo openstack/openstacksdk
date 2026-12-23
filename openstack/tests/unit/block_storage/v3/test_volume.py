@@ -310,6 +310,79 @@ class TestVolume(base.TestCase):
             url, json=body, microversion=sot._max_microversion
         )
 
+    @mock.patch('openstack.utils.require_microversion', autospec=True)
+    def test_reimage(self, mv_mock):
+        sot = volume.Volume(**VOLUME)
+
+        self.assertIsNone(sot.reimage(self.sess, 'image-id'))
+
+        self.sess.post.assert_called_once_with(
+            f'volumes/{FAKE_ID}/action',
+            json={
+                'os-reimage': {
+                    'image_id': 'image-id',
+                    'reimage_reserved': False,
+                },
+            },
+            microversion=sot._max_microversion,
+        )
+        mv_mock.assert_called_once_with(self.sess, '3.68')
+
+    @mock.patch('openstack.utils.require_microversion', autospec=True)
+    def test_reimage_reserved(self, mv_mock):
+        sot = volume.Volume(**VOLUME)
+
+        self.assertIsNone(
+            sot.reimage(self.sess, 'image-id', reimage_reserved=True)
+        )
+
+        self.sess.post.assert_called_once_with(
+            f'volumes/{FAKE_ID}/action',
+            json={
+                'os-reimage': {
+                    'image_id': 'image-id',
+                    'reimage_reserved': True,
+                },
+            },
+            microversion=sot._max_microversion,
+        )
+        mv_mock.assert_called_once_with(self.sess, '3.68')
+
+    @mock.patch(
+        'openstack.utils.require_microversion',
+        autospec=True,
+        side_effect=exceptions.SDKException(),
+    )
+    def test_reimage_pre_v368(self, mv_mock):
+        sot = volume.Volume(**VOLUME)
+
+        self.assertRaises(
+            exceptions.SDKException, sot.reimage, self.sess, 'image-id'
+        )
+
+        mv_mock.assert_called_once_with(self.sess, '3.68')
+        self.sess.post.assert_not_called()
+
+    @mock.patch('openstack.utils.require_microversion', autospec=True)
+    def test_reimage_error(self, mv_mock):
+        sot = volume.Volume(**VOLUME)
+        self.resp.status_code = 400
+        self.resp.headers = {}
+        self.resp.text = 'Invalid volume state'
+        self.resp.json.return_value = {
+            'badRequest': {'message': 'Invalid volume state'},
+        }
+
+        self.assertRaises(
+            exceptions.BadRequestException,
+            sot.reimage,
+            self.sess,
+            'image-id',
+        )
+
+        mv_mock.assert_called_once_with(self.sess, '3.68')
+        self.sess.post.assert_called_once()
+
     @mock.patch(
         'openstack.utils.require_microversion',
         autospec=True,

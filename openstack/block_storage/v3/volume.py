@@ -223,6 +223,32 @@ class Volume(resource.Resource, metadata.MetadataMixin):
             body['os-reset_status']['migration_status'] = migration_status
         self._action(session, body)
 
+    def reimage(
+        self,
+        session: adapter.Adapter,
+        image_id: str,
+        *,
+        reimage_reserved: bool = False,
+    ) -> None:
+        """Overwrite the volume contents with an image.
+
+        Requires Block Storage API microversion 3.68 or later.
+
+        :param session: The session to use for making this request.
+        :param image_id: The ID of the image to write to the volume.
+        :param reimage_reserved: Also allow reimaging a volume in reserved
+            state. By default, only available or error volumes can be reimaged.
+        :returns: None
+        """
+        utils.require_microversion(session, '3.68')
+        body = {
+            'os-reimage': {
+                'image_id': image_id,
+                'reimage_reserved': reimage_reserved,
+            }
+        }
+        self._action(session, body)
+
     def revert_to_snapshot(
         self, session: adapter.Adapter, snapshot_id: str
     ) -> None:
